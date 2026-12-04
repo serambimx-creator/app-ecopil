@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { useRef } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
 import { LogOut, Sun, Moon } from 'lucide-react';
@@ -12,6 +13,16 @@ export default function Header() {
     const pathname = usePathname();
     const { isAuthenticated, signOut } = useAuth();
     const { theme, toggleTheme } = useTheme();
+    const router = useRouter();
+    // Acceso discreto del staff: dejar presionado 4 s el logo de Serambi abre /gestion.
+    const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const abrioGestion = useRef(false);
+    const soltar = () => { if (timer.current) clearTimeout(timer.current); timer.current = null; };
+    const presionar = () => {
+        soltar();
+        abrioGestion.current = false;
+        timer.current = setTimeout(() => { abrioGestion.current = true; navigator.vibrate?.(60); router.push('/gestion'); }, 4000);
+    };
 
     // Light mode only applies to the public pages (landing, login, guía, mapa; the shell
     // chrome mirrors that here); internal staff/admin screens stay dark.
@@ -71,13 +82,22 @@ export default function Header() {
                             Ecopil MX · Hidalgo 2026
                         </p>
                     </div>
-                    <div className="relative h-7 w-12 shrink-0 ml-1 rounded-lg bg-white px-1">
+                    <div
+                        className="relative h-7 w-12 shrink-0 ml-1 rounded-lg bg-white px-1 select-none [-webkit-touch-callout:none]"
+                        onPointerDown={presionar}
+                        onPointerUp={soltar}
+                        onPointerLeave={soltar}
+                        onPointerCancel={soltar}
+                        onContextMenu={(e) => e.preventDefault()}
+                        onClick={(e) => { if (abrioGestion.current) { e.preventDefault(); abrioGestion.current = false; } }}
+                    >
                         <Image
                             src="/logos/serambi.png"
                             alt="Serambi"
                             fill
                             className="object-contain p-0.5"
                             sizes="48px"
+                            draggable={false}
                         />
                     </div>
                 </Link>
