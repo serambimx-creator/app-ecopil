@@ -792,7 +792,6 @@ export default function LandingPage() {
                 </div>
             )}
 
-            <p className="px-4 pt-8 text-center text-xs text-[var(--t-text-faint)]">¿Eres del staff? <a href="/gestion" className="font-bold underline">Panel de gestores</a></p>
 
             {/* ===== FOOTER ===== */}
             <footer className="mt-12 -mx-4 border-t-2 border-[var(--t-border)] bg-[var(--t-surface-2)] px-6 pt-6 pb-8 text-center">

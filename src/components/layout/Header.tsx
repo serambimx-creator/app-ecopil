@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
-import { LogOut, Lock, Sun, Moon } from 'lucide-react';
+import { LogOut, Sun, Moon } from 'lucide-react';
 import { clsx } from 'clsx';
 
 export default function Header() {
@@ -93,24 +93,13 @@ export default function Header() {
                             {theme === 'light' ? <Moon size={20} /> : <Sun size={20} />}
                         </button>
                     )}
-                    {isAuthenticated ? (
+                    {isAuthenticated && (
                         <button
                             onClick={signOut}
                             className="bg-status-red text-white px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider hover:bg-status-red/80 transition-colors shadow-lg flex items-center gap-2"
                         >
                             <LogOut size={14} /> SALIR
                         </button>
-                    ) : (
-                        <Link
-                            href="/gestion"
-                            className={clsx(
-                                "transition-colors",
-                                isLightPage ? "text-[var(--t-icon-muted)] hover:text-[var(--t-text)]" : "text-white/70 hover:text-white"
-                            )}
-                            aria-label="Iniciar sesión"
-                        >
-                            <Lock size={22} />
-                        </Link>
                     )}
                 </div>
             </div>
