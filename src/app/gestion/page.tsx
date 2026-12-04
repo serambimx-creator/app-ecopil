@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { clsx } from 'clsx';
-import { Loader2, CalendarClock, Phone, MessageCircle, NotebookPen, Users, UserCog, Plus, LogOut, WifiOff, AlertTriangle, Check, Megaphone, Search, BarChart3, Trophy } from 'lucide-react';
+import { Loader2, CalendarClock, Phone, MessageCircle, NotebookPen, Users, UserCog, Plus, LogOut, WifiOff, AlertTriangle, Check, Megaphone, Search, BarChart3, Trophy, UserRound } from 'lucide-react';
 import Mixtli from '@/components/brand/Mixtli';
 import EditorActividad from '@/components/gestion/EditorActividad';
 import Reporte from '@/components/gestion/Reporte';
@@ -14,7 +14,7 @@ import { supabase } from '@/lib/supabase';
 import { useInfoRegistros } from '@/lib/infoRegistros';
 import { useGestion, ahoraHidalgo, rango, diaCorto, DIAS, DIA_COLOR, SEDES, type ActividadGestion, type Contacto, type EntradaBitacora } from '@/lib/encuentro';
 
-type Tab = 'hoy' | 'directorio' | 'bitacora' | 'registros' | 'reporte' | 'juego' | 'equipo';
+type Tab = 'hoy' | 'directorio' | 'bitacora' | 'registros' | 'reporte' | 'juego' | 'equipo' | 'perfil';
 const inp = 'w-full rounded-xl bg-gray-900 border-2 border-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-brand-green';
 const ESTADO_COLOR: Record<string, string> = {
     pendiente: 'bg-gray-700 text-gray-200', en_proceso: 'bg-ecopil-sun text-ink', listo: 'bg-ecopil-leaf text-ink',
@@ -68,6 +68,7 @@ export default function GestionPage() {
     const pendientesReg = d.registros.filter((r) => r.estado === 'pendiente').length;
     const abiertos = d.bitacora.filter((b) => !b.resuelto && b.tipo !== 'nota' && b.tipo !== 'observacion').length;
 
+    const miTel = d.gestores.find((x) => x.id === d.yo.id)?.telefono ?? '';
     const TABS: { k: Tab; label: string; icon: typeof Users; badge?: number }[] = [
         { k: 'hoy', label: 'Cronograma', icon: CalendarClock },
         { k: 'directorio', label: 'Directorio', icon: Phone },
@@ -76,6 +77,7 @@ export default function GestionPage() {
         { k: 'reporte', label: 'Reporte', icon: BarChart3 },
         { k: 'juego', label: 'Juego', icon: Trophy },
         ...(d.yo.rol === 'admin' ? [{ k: 'equipo' as Tab, label: 'Equipo', icon: UserCog }] : []),
+        { k: 'perfil', label: 'Mi perfil', icon: UserRound, badge: miTel ? 0 : 1 },
     ];
 
     return (
@@ -143,6 +145,7 @@ export default function GestionPage() {
             {tab === 'reporte' && <Reporte d={d} token={g.token} />}
             {tab === 'juego' && <RankingJuego token={g.token} />}
             {tab === 'equipo' && <Equipo gestores={d.gestores} rpc={g.rpc} />}
+            {tab === 'perfil' && <MiPerfil nombre={d.yo.nombre} telefono={miTel} rpc={g.rpc} />}
 
             {editando && <EditorActividad key={editando} actividad={editAct} onClose={() => setEditando(null)} guardar={g.guardarFila} borrar={g.borrarFila} datos={d} rpc={g.rpc} />}
         </div>
@@ -391,6 +394,26 @@ function Equipo({ gestores, rpc }: { gestores: { id: string; nombre: string; tel
                 {msg && <p className="text-xs font-bold text-ecopil-sun">{msg}</p>}
             </form>
             {gestores.map((x) => <p key={x.id} className="text-sm text-gray-300">{x.nombre} <span className="text-gray-500">{x.rol === 'admin' ? '· admin' : ''} {x.telefono ?? ''}</span></p>)}
+        </section>
+    );
+}
+
+function MiPerfil({ nombre, telefono, rpc }: { nombre: string; telefono: string; rpc: (fn: string, a: Record<string, unknown>) => Promise<unknown> }) {
+    const [tel, setTel] = useState(telefono);
+    const [msg, setMsg] = useState('');
+    return (
+        <section className="space-y-3">
+            <p className="text-sm text-gray-400">{telefono ? 'Tu celular aparece en el directorio del staff.' : 'Agrega tu celular para que el equipo pueda localizarte durante el Encuentro.'}</p>
+            <form className="rounded-2xl bg-gray-900 border-2 border-gray-800 p-3 space-y-2" onSubmit={async (e) => {
+                e.preventDefault();
+                try { await rpc('gestor_mi_telefono', { p_telefono: tel }); setMsg('Guardado'); }
+                catch (err) { setMsg(err instanceof Error ? err.message : String(err)); }
+            }}>
+                <p className="font-bold text-white">{nombre}</p>
+                <input required type="tel" inputMode="numeric" className={inp} placeholder="Celular (10 dígitos)" value={tel} onChange={(e) => setTel(e.target.value)} />
+                <button className="font-futura sticker w-full bg-brand-green text-ink font-extrabold py-2.5 rounded-full">Guardar</button>
+                {msg && <p className="text-xs font-bold text-ecopil-sun">{msg}</p>}
+            </form>
         </section>
     );
 }
