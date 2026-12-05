@@ -4,7 +4,7 @@ import SoloValidados from '@/components/layout/SoloValidados';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import { clsx } from 'clsx';
-import { ChevronDown, Navigation, Map as MapIcon, Check, Sparkles, Backpack, BookOpen, Wifi, Lightbulb } from 'lucide-react';
+import { ChevronDown, Navigation, Map as MapIcon, Check, Sparkles, Backpack, BookOpen, Wifi, Lightbulb, Bus } from 'lucide-react';
 import Mixtli from '@/components/brand/Mixtli';
 import { GUIA, type SedeGuia } from '@/data/guia-sedes';
 import { usePublico, ahoraHidalgo } from '@/lib/encuentro';
@@ -132,6 +132,21 @@ function SedeCard({ s, llegar, checks, toggleCheck, vistas, verla, reiniciar, ma
                     </Seccion>
                 )}
 
+                {s.lectura && s.lectura.length > 0 && (
+                    <Seccion titulo="Lectura para el camino" icono={Bus} abierta={abierta === 'lectura'} toggle={() => t('lectura')}>
+                        <div className="space-y-4 text-[15px] leading-relaxed">
+                            {s.lectura.map((b) => (
+                                <section key={b.titulo}>
+                                    <h3 className="font-futura mb-1 text-xs font-extrabold uppercase tracking-wider text-[var(--t-accent)]">{b.titulo}</h3>
+                                    {b.texto?.map((p) => <p key={p} className="mb-1.5 text-[var(--t-text)]">{p}</p>)}
+                                    {b.lista && <ul className="space-y-1 text-[var(--t-text)]">{b.lista.map((i) => <li key={i} className="flex gap-2"><span className="text-[var(--t-accent)]">•</span><span>{i}</span></li>)}</ul>}
+                                </section>
+                            ))}
+                            {s.fuentes && <p className="border-t border-[var(--t-border)] pt-2 text-xs text-[var(--t-text-faint)]">Fuentes: {s.fuentes}</p>}
+                        </div>
+                    </Seccion>
+                )}
+
                 {ciencia.length > 0 && (
                     <Seccion titulo="Para saber más" icono={BookOpen} abierta={abierta === 'ciencia'} toggle={() => t('ciencia')}>
                         <div className="space-y-2">{ciencia.map(([k, v]) => <p key={k}><b className="text-[var(--t-text)]">{k}.</b> {v}</p>)}</div>
@@ -174,6 +189,10 @@ function GuiaPageContenido() {
                 <div className="flex-1">
                     <h1 className="font-display text-3xl font-semibold leading-none">Guía de sedes</h1>
                     <p className="mt-2 text-sm text-[var(--t-text-muted)]">Qué haremos en cada lugar, qué llevar y cómo llegar. Resuelve los retos de Mixtli.</p>
+                    <details className="mt-2 text-sm text-[var(--t-text-muted)]">
+                        <summary className="cursor-pointer font-bold text-[var(--t-text)]">¿Por qué leer en el camino?</summary>
+                        <p className="mt-1">Conocer un lugar antes de pisarlo cambia lo que ves en él. Lo que leas en "Lectura para el camino" es lo mismo que hace un nodo al empezar un proyecto: levantar la línea base de su territorio (agua, suelo, especies, historia y gente) y distinguir lo confirmado de lo que solo se ha reportado. Muchas preguntas del juego de Mixtli salen de aquí.</p>
+                    </details>
                     <p className="font-futura mt-2 text-xs font-extrabold text-[var(--t-accent)]">Retos resueltos: {trivias.length}/{GUIA.length}</p>
                 </div>
                 <Mixtli pose="lupa" height={96} className="shrink-0" />
