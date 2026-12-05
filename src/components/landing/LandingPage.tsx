@@ -187,6 +187,12 @@ const ALIADOS = [
     { nombre: 'ENOMEX · Enovaciones Mexicanas de Alambre', logo: '/logos/enomex.webp', h: 'h-9' },
     { nombre: 'Norte 19 · Promotora de Hoteles', logo: '/logos/norte19.webp', h: 'h-8' },
     { nombre: 'PAU', logo: '/logos/pau.webp', h: 'h-9' },
+    { nombre: 'Volkswagen', logo: '/logos/volkswagen.svg', h: 'h-10' },
+    { nombre: 'Fundación Merced', logo: '/logos/fundacion-merced.webp', h: 'h-10' },
+    { nombre: 'Banamex', logo: '/logos/banamex.svg', h: 'h-7' },
+    { nombre: 'Nestlé', logo: '/logos/nestle.svg', h: 'h-7' },
+    { nombre: 'Yves Rocher', logo: '/logos/yves-rocher.svg', h: 'h-7' },
+    { nombre: 'Genomma Lab Internacional', logo: '/logos/genomma-lab.webp', h: 'h-11' },
 ];
 
 const INFO_PRACTICA = [
