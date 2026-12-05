@@ -3,8 +3,9 @@
 import SoloValidados from '@/components/layout/SoloValidados';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { clsx } from 'clsx';
-import { ChevronDown, Navigation, Map as MapIcon, Check, Sparkles, Backpack, BookOpen, Wifi, Lightbulb, Bus } from 'lucide-react';
+import { ChevronDown, Navigation, Map as MapIcon, Check, Sparkles, Backpack, BookOpen, Wifi, Lightbulb, Bus, ChevronRight } from 'lucide-react';
 import Mixtli from '@/components/brand/Mixtli';
 import { GUIA, type SedeGuia } from '@/data/guia-sedes';
 import { usePublico, ahoraHidalgo } from '@/lib/encuentro';
@@ -92,6 +93,13 @@ function SedeCard({ s, llegar, checks, toggleCheck, vistas, verla, reiniciar, ma
 
             <div className="space-y-2.5 p-4">
                 <p className="text-sm leading-relaxed text-[var(--t-text)]">{s.resumen}</p>
+                {s.lectura && (
+                    <Link href={`/guia/territorio/${s.slug}`} className="sticker flex items-center gap-3 rounded-2xl bg-ecopil-sun px-4 py-3 text-ink">
+                        <Bus size={22} className="shrink-0" />
+                        <span className="flex-1"><span className="block text-sm font-extrabold">Conoce el territorio</span><span className="block text-xs">Lectura para el camino, con fotos</span></span>
+                        <ChevronRight size={20} />
+                    </Link>
+                )}
                 <div className="flex gap-2">
                     <a href={mapa} target="_blank" rel="noreferrer" className="sticker inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-brand-green px-3 py-2 text-xs font-extrabold text-ink">
                         <Navigation size={14} /> Cómo llegar
@@ -129,21 +137,6 @@ function SedeCard({ s, llegar, checks, toggleCheck, vistas, verla, reiniciar, ma
                 {serv.length > 0 && (
                     <Seccion titulo="Servicios" icono={Wifi} abierta={abierta === 'serv'} toggle={() => t('serv')}>
                         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">{serv.map(([k, v]) => <Fragment key={k}><dt className="font-bold">{k}</dt><dd>{v}</dd></Fragment>)}</dl>
-                    </Seccion>
-                )}
-
-                {s.lectura && s.lectura.length > 0 && (
-                    <Seccion titulo="Lectura para el camino" icono={Bus} abierta={abierta === 'lectura'} toggle={() => t('lectura')}>
-                        <div className="space-y-4 text-[15px] leading-relaxed">
-                            {s.lectura.map((b) => (
-                                <section key={b.titulo}>
-                                    <h3 className="font-futura mb-1 text-xs font-extrabold uppercase tracking-wider text-[var(--t-accent)]">{b.titulo}</h3>
-                                    {b.texto?.map((p) => <p key={p} className="mb-1.5 text-[var(--t-text)]">{p}</p>)}
-                                    {b.lista && <ul className="space-y-1 text-[var(--t-text)]">{b.lista.map((i) => <li key={i} className="flex gap-2"><span className="text-[var(--t-accent)]">•</span><span>{i}</span></li>)}</ul>}
-                                </section>
-                            ))}
-                            {s.fuentes && <p className="border-t border-[var(--t-border)] pt-2 text-xs text-[var(--t-text-faint)]">Fuentes: {s.fuentes}</p>}
-                        </div>
                     </Seccion>
                 )}
 
@@ -189,14 +182,29 @@ function GuiaPageContenido() {
                 <div className="flex-1">
                     <h1 className="font-display text-3xl font-semibold leading-none">Guía de sedes</h1>
                     <p className="mt-2 text-sm text-[var(--t-text-muted)]">Qué haremos en cada lugar, qué llevar y cómo llegar. Resuelve los retos de Mixtli.</p>
-                    <details className="mt-2 text-sm text-[var(--t-text-muted)]">
-                        <summary className="cursor-pointer font-bold text-[var(--t-text)]">¿Por qué leer en el camino?</summary>
-                        <p className="mt-1">Conocer un lugar antes de pisarlo cambia lo que ves en él. Lo que leas en "Lectura para el camino" es lo mismo que hace un nodo al empezar un proyecto: levantar la línea base de su territorio (agua, suelo, especies, historia y gente) y distinguir lo confirmado de lo que solo se ha reportado. Muchas preguntas del juego de Mixtli salen de aquí.</p>
-                    </details>
                     <p className="font-futura mt-2 text-xs font-extrabold text-[var(--t-accent)]">Retos resueltos: {trivias.length}/{GUIA.length}</p>
                 </div>
                 <Mixtli pose="lupa" height={96} className="shrink-0" />
             </header>
+
+            {GUIA.some((g) => g.lectura) && (
+                <section className="mb-4">
+                    <p className="font-futura mb-2 text-xs font-extrabold uppercase tracking-wider text-[var(--t-accent)]">Conoce el territorio · para leer en el camino</p>
+                    <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
+                        {GUIA.filter((g) => g.lectura).map((g) => (
+                            <Link key={g.slug} href={`/guia/territorio/${g.slug}`} className="sticker relative h-36 w-60 shrink-0 overflow-hidden rounded-3xl bg-ink">
+                                {(g.portada ?? g.foto) && <Image src={(g.portada ?? g.foto)!} alt={g.nombre} fill sizes="240px" className="object-cover" />}
+                                <span className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
+                                <span className="absolute inset-x-0 bottom-0 p-3 text-white">
+                                    <span className="font-futura block text-[10px] font-extrabold uppercase tracking-wider text-ecopil-sun">Día {g.dias.join(' y ')}</span>
+                                    <span className="font-display block text-lg font-semibold leading-tight">{g.nombre}</span>
+                                </span>
+                            </Link>
+                        ))}
+                    </div>
+                    <p className="mt-2 text-xs text-[var(--t-text-muted)]">Conocer un lugar antes de pisarlo cambia lo que ves en él. Léelo como leerías tu propia región: así empieza la línea base de un proyecto. Muchas preguntas del juego de Mixtli salen de aquí.</p>
+                </section>
+            )}
 
             <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
                 {DIAS.map((d) => (
