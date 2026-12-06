@@ -40,8 +40,8 @@ grant execute on function public.juego_contestar(text, text, boolean) to anon, a
 -- 3) Saldo de conocimiento (guía + juego)
 create or replace function public.conocimiento_de(rid uuid)
 returns integer language sql stable security definer set search_path = public as $$
-  select coalesce((select sum(pesos) from guia_respuestas where registro_id = rid), 0)
-       + coalesce((select sum(pesos) from juego_respuestas where registro_id = rid), 0)::integer;
+  select (coalesce((select sum(pesos) from guia_respuestas where registro_id = rid), 0)
+       + coalesce((select sum(pesos) from juego_respuestas where registro_id = rid), 0))::integer;
 $$;
 revoke all on function public.conocimiento_de(uuid) from public, anon, authenticated;
 
