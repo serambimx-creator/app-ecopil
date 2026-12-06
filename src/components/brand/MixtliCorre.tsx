@@ -7,6 +7,7 @@ import Mixtli from './Mixtli';
 import { RUTA, dibujarFondo } from './paisajes';
 import { NIVELES, type Obstaculo, type Pregunta } from '@/data/juego-mixtli';
 import { ecopil, TOKEN_KEY } from '@/lib/ecopil';
+import { PesosPop, sonidoPesos } from '@/lib/pesosFx';
 
 type Obs = { x: number; w: number; h: number; tipo: Obstaculo; giro: number };
 type Moneda = { x: number; y: number; ok: boolean };
@@ -177,6 +178,7 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
     const ref = useRef<HTMLCanvasElement>(null);
     const [fase, setFase] = useState<Fase>('listo');
     const [pesos, setPesos] = useState(0);
+    const [pop, setPop] = useState<{ id: number; delta: number } | null>(null);
     const [metros, setMetros] = useState(0);
     const [q, setQ] = useState(0);
     const [ops, setOps] = useState<{ t: string; ok: boolean }[]>([]);
@@ -241,7 +243,7 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
         juego.current.limpiar = () => { obs = []; mon = []; maris = []; tunas = []; sigO = 600; vel = VEL0 + 0.04 * Math.floor(qR.current / 5); };
         juego.current.reiniciar = () => { y = SUELO - MH; vy = 0; alas = 0; inmune = 0; vidas = 0; sigT = 5000; corazones = []; dist = 0; pes = 0; jugado = 0; qR.current = 0; juego.current.limpiar(); setPesos(0); setMetros(0); setQ(0); };
         juego.current.estado = () => ({ pes, metros: Math.floor(dist / 10) });
-        const ajustarPesos = (d: number) => { pes = Math.max(0, pes + d); setPesos(pes); };
+        const ajustarPesos = (d: number) => { pes = Math.max(0, pes + d); setPesos(pes); sonidoPesos(d, Math.abs(d) <= 2); };
         (juego.current as unknown as { pesos: (d: number) => void }).pesos = ajustarPesos;
 
         const frame = (t: number) => {
@@ -369,7 +371,7 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
 
     const responder = (ok: boolean) => {
         if (resp !== null || bloqueo) return;
-        setResp(ok); pesosDelta(ok ? 5 : -10); if (ok) aciertosR.current += 1;
+        setResp(ok); pesosDelta(ok ? 5 : -10); setPop({ id: Date.now(), delta: ok ? 5 : -10 }); if (ok) aciertosR.current += 1;
         setTimeout(() => {
             qR.current += 1;
             if (qR.current >= 20) {
@@ -415,7 +417,7 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
                 <>
                     <div className="absolute inset-x-0 top-0 flex items-center justify-between font-futura text-xs font-bold tabular-nums">
                         <span>{nivel.nombre} · {nivel.lugar}</span>
-                        <span className="rounded-full bg-ecopil-sun px-2 py-0.5 text-ink">E$ {pesos}</span>
+                        <span className="relative"><PesosPop evento={pop} /><span key={pesos} className="pesos-bump rounded-full bg-ecopil-sun px-2 py-0.5 text-ink">E$ {pesos}</span></span>
                     </div>
                     <div className="absolute left-0 top-5 font-futura text-[11px] opacity-70 tabular-nums">
                         {metros} m{conPreguntas ? ` · pregunta ${Math.min(20, q + 1)}/20` : ''} · récord E$ {record}
