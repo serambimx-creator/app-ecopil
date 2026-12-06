@@ -162,6 +162,12 @@ function ContactCards({ onSwitchView }: { onSwitchView?: (v: ViewType) => void }
     );
 }
 
+// Redes oficiales de Ecopil (Luis, 6 dic 2026).
+const REDES = [
+    { nombre: 'Instagram', url: 'https://www.instagram.com/ecopilmx' },
+    { nombre: 'Facebook', url: 'https://www.facebook.com/share/1F7JR7ryYj/' },
+];
+
 // Para sumar un aliado: logo en public/logos y una línea aquí.
 const ALIADOS = [
     { nombre: 'COESBIOH · Comisión Estatal de Biodiversidad de Hidalgo', logo: '/logos/coesbioh.png', h: 'h-10' },
@@ -442,6 +448,14 @@ export default function LandingPage() {
             {(
                 <div id="aliados" className="px-4 pt-10 space-y-8 scroll-mt-28">
                     <p className="font-futura text-xs font-extrabold uppercase tracking-[0.2em] text-[var(--t-accent)]">Qué es Ecopil</p>
+                    <div className="flex flex-wrap gap-2 -mt-5">
+                        {REDES.map((r) => (
+                            <a key={r.nombre} href={r.url} target="_blank" rel="noopener noreferrer"
+                                className="rounded-full border border-[var(--t-border)] px-3 py-1 text-xs font-bold text-[var(--t-text-muted)] hover:text-[var(--t-accent)] transition-colors">
+                                {r.nombre} @ecopilmx
+                            </a>
+                        ))}
+                    </div>
 
                     {/* Stats */}
                     <div className="grid grid-cols-3 gap-3">
@@ -803,8 +817,9 @@ export default function LandingPage() {
                 <p className="font-display text-base font-semibold text-[var(--t-text)] mt-2">Cinco días para sembrar futuro</p>
                 <p className="text-xs text-[var(--t-text-faint)] mt-1">&copy; 2026 Ecopil México A.C. &middot; Nodo Hidalgo / SERAMBI</p>
                 <div className="flex justify-center gap-6 mt-4 text-[11px] uppercase tracking-widest font-extrabold text-[var(--t-text-muted)]">
-                    <a href="#" className="hover:text-[var(--t-accent)] transition-colors">Instagram</a>
-                    <a href="#" className="hover:text-[var(--t-accent)] transition-colors">Facebook</a>
+                    {REDES.map((r) => (
+                        <a key={r.nombre} href={r.url} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--t-accent)] transition-colors">{r.nombre}</a>
+                    ))}
                 </div>
             </footer>
         </div>
