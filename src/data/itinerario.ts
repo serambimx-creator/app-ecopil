@@ -95,7 +95,7 @@ export const ITINERARIO: BloqueDia[] = [
       { hora: '', titulo: 'Pajareada (actividad extra, opcional)', detalle: 'Para quien se quedó al campamento' },
       { hora: '09:30–10:30', titulo: 'Desayuno' },
       { hora: '10:30–12:00', titulo: 'Cierre de integración' },
-      { hora: '12:00', titulo: 'Fin del Encuentro', detalle: 'Regreso por cuenta de cada quien: en Los Romeros pasa una combi a la terminal' },
+      { hora: '12:00', titulo: 'Fin del Encuentro', detalle: 'Los guiamos al transporte público a la terminal de Tulancingo; cada quien revisa su viaje de regreso' },
     ],
   },
 ];

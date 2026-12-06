@@ -193,7 +193,7 @@ const INFO_PRACTICA = [
     { titulo: 'Hospedaje y llegada', pose: 'asoma', color: 'bg-ecopil-sun', items: [
         'Llegada el 17 de diciembre. Bienvenida a las 19:30 en el Hotel City Express Tula.',
         'Del 17 al 19 dormimos en el hotel; la noche del 20 hay campamento opcional en Ajolotequio, Los Romeros (Tulancingo), con registro previo.',
-        'El 21 terminamos a las 12:00 en Los Romeros. El regreso es por tu cuenta: ahí mismo pasa una combi que te lleva a la terminal.',
+        'El 21 terminamos a las 12:00 en Los Romeros. Te guiaremos al transporte público para llegar a la terminal de Tulancingo. Revisa con tiempo tu viaje de regreso.',
     ] },
     { titulo: 'Qué traer', pose: 'pala', color: 'bg-ecopil-leaf', items: [
         'Ropa de capas: en la sierra amanece entre 2 y 5 °C y al mediodía sube a 18 °C.',
@@ -204,7 +204,7 @@ const INFO_PRACTICA = [
     { titulo: 'Dinero y salud', pose: 'lupa', color: 'bg-ecopil-orange', items: [
         'Lleva efectivo: propinas en Xoxafi, compras personales y $30 de entrada al manantial.',
         'Avísanos de alergias o medicamentos en tu registro; tu contacto de emergencia se queda con el staff.',
-        'Si te sientes mal en cualquier momento, busca a alguien del staff con playera de #NodoPachuca.',
+        'Si te sientes mal en cualquier momento, busca a alguien del staff del Nodo Pachuca.',
     ] },
     { titulo: 'Durante el Encuentro', pose: 'sembrando', color: 'bg-brand-green', items: [
         'Te asignamos Grupo A o B: define tu turno de desayuno.',
