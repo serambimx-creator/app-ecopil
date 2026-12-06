@@ -40,10 +40,11 @@ type Respondidas = Record<string, boolean>; // pregunta -> ¿acertó?
 function Trivia({ s, resp, responder }: {
     s: SedeGuia; resp: Respondidas; responder: (p: string, ok: boolean) => Promise<number>;
 }) {
-    // Cada pregunta se contesta una sola vez: acierto +5 E$, error -10 E$. Al terminar, resumen (no se repiten).
+    // Cada pregunta se contesta una sola vez: acierto +5 E$, error -5 E$ (marcador de Conocimiento). Al terminar, resumen.
     const [actual, setActual] = useState<string | null>(null);
     const [elegida, setElegida] = useState<string | null>(null);
     const [pop, setPop] = useState<{ id: number; delta: number } | null>(null);
+    const [delta, setDelta] = useState<number | null>(null);
     const pendientes = s.trivia.filter((q) => !(q.p in resp));
     const q = s.trivia.find((x) => x.p === actual) ?? pendientes[0];
     const ops = useMemo(() => q ? q.o.map((t, i) => ({ t, ok: i === 0 })).sort((a, b) => a.t.localeCompare(b.t)) : [], [q]);
@@ -51,13 +52,13 @@ function Trivia({ s, resp, responder }: {
     const elegir = async (o: { t: string; ok: boolean }) => {
         if (!q || elegida !== null) return;
         setActual(q.p); setElegida(o.t);
-        const d = await responder(q.p, o.ok);
+        const d = await responder(q.p, o.ok); setDelta(d);
         if (d) { sonidoPesos(d); setPop({ id: Date.now(), delta: d }); }
     };
-    const otra = () => { setActual(null); setElegida(null); };
+    const otra = () => { setActual(null); setElegida(null); setDelta(null); };
     const aciertos = s.trivia.filter((x) => resp[x.p] === true).length;
     const contestadas = s.trivia.filter((x) => x.p in resp).length;
-    const ganados = aciertos * 5 - (contestadas - aciertos) * 10;
+    const ganados = aciertos * 5 - (contestadas - aciertos) * 5;
 
     if (!q) {
         return (
@@ -84,7 +85,7 @@ function Trivia({ s, resp, responder }: {
             </div>
             {elegida !== null && (
                 <>
-                    <p className="mt-2 text-xs font-semibold">{okElegida ? '¡Bien! +5 E$. ' : 'Casi. −10 E$. '}{q.dato}</p>
+                    <p className="mt-2 text-xs font-semibold">{okElegida ? '¡Bien! ' : 'Casi. '}{delta === 0 ? '(Ya la habías contestado en el juego: sin E$.) ' : delta === null ? '' : `${delta > 0 ? '+' : '−'}${Math.abs(delta)} E$. `}{q.dato}</p>
                     <button type="button" onClick={otra} className="font-futura mt-2 rounded-full bg-ink px-3 py-1.5 text-[11px] font-extrabold text-white">
                         {pendientes.filter((x) => x.p !== q.p).length > 0 ? 'Siguiente pregunta' : 'Ver mi resultado'}
                     </button>
@@ -215,7 +216,7 @@ function GuiaPageContenido() {
     const responder = async (p: string, ok: boolean) => {
         setResp((r) => { const n = { ...r, [p]: ok }; guardar(RESP_KEY, n); return n; });
         const t = (() => { try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } })();
-        const d = ok ? 5 : -10;
+        const d = ok ? 5 : -5;
         if (!t) { setSaldo((x) => x + d); return d; }
         const { data } = await ecopil.rpc('guia_responder', { p_token: t, p_pregunta: p, p_correcta: ok });
         if (data) { setSaldo(data.saldo ?? 0); return data.delta ?? 0; }
@@ -230,8 +231,8 @@ function GuiaPageContenido() {
                 <div className="flex-1">
                     <h1 className="font-display text-3xl font-semibold leading-none">Guía de sedes</h1>
                     <p className="mt-2 text-sm text-[var(--t-text-muted)]">Qué haremos en cada lugar, qué llevar y cómo llegar. Resuelve los retos de Mixtli.</p>
-                    <p className="font-futura mt-2 text-xs font-extrabold text-[var(--t-accent)]">Tus E$ de la guía: <span key={saldo} className="pesos-bump">{saldo}</span> · {Object.keys(resp).length}/{totalPreg} preguntas</p>
-                    <p className="mt-1 text-xs text-[var(--t-text-muted)]">Cada pregunta cuenta una sola vez: acierto +5 E$, error −10 E$. Lee "Conoce el territorio" antes de responder.</p>
+                    <p className="font-futura mt-2 text-xs font-extrabold text-[var(--t-accent)]">Tu Conocimiento: <span key={saldo} className="pesos-bump">{saldo}</span> E$ · {Object.keys(resp).length}/{totalPreg} preguntas</p>
+                    <p className="mt-1 text-xs text-[var(--t-text-muted)]">Cada pregunta cuenta una sola vez: acierto +5 E$, error −5 E$. Suma con las preguntas del juego de Mixtli. Lee "Conoce el territorio" antes de responder.</p>
                 </div>
                 <Mixtli pose="lupa" height={96} className="shrink-0" />
             </header>

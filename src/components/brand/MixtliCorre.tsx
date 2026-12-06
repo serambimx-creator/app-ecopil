@@ -30,7 +30,10 @@ const RECORD_KEY = 'mixtli_pesos_record';
 const VISTAS_KEY = 'mixtli_preguntas_vistas';
 const INK = '#1C2B20';
 // Igual que la columna puntos de juego_partidas
-const puntaje = (pesos: number, aciertos: number, metros: number) => pesos + 10 * aciertos + Math.floor(metros / 100);
+// Carrera (ranking del juego): E$ de monedas, mariposas y tunas + 1 por cada 100 m. Igual que juego_partidas.puntos.
+// Las preguntas suman al marcador de Conocimiento (guía + juego), no a la carrera.
+const puntaje = (pesos: number, metros: number) => pesos + Math.floor(metros / 100);
+const MAX_SEGUIR = 3;
 
 const barajar = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
@@ -167,7 +170,7 @@ function Concurso({ jugador, guardado }: { jugador: { nombre: string; mejor: num
     );
     return (
         <p className="text-[11px] font-semibold">
-            {guardado === 'no' ? 'No se pudo guardar esta partida' : `${jugador.nombre.split(' ')[0]}, tu mejor: ${jugador.mejor} pts`}
+            {guardado === 'no' ? 'No se pudo guardar esta partida' : `${jugador.nombre.split(' ')[0]}, tu mejor carrera: ${jugador.mejor} pts`}
             {guardado === 'ok' && ' · guardado ✓'}
         </p>
     );
@@ -181,6 +184,8 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
     const [nivelMuerte, setNivelMuerte] = useState(0); // nivel (0-3) donde perdió; se sigue desde ahí
     // Checkpoint: E$, distancia y aciertos al empezar cada nivel. Al perder se vuelve a eso, en la misma partida.
     const checkR = useRef({ pes: 0, dist: 0, aciertos: 0 });
+    const [saber, setSaber] = useState(0); // E$ de preguntas en esta partida (van a Conocimiento)
+    const [seguidas, setSeguidas] = useState(0); // veces que siguió tras perder en esta partida
     const contestadasR = useRef<Set<string>>(new Set()); // preguntas que este agente ya contestó: no vuelven a salir
     const [metros, setMetros] = useState(0);
     const [q, setQ] = useState(0);
@@ -258,7 +263,7 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
         };
         juego.current.reiniciar = () => { y = SUELO - MH; vy = 0; alas = 0; inmune = 0; vidas = 0; sigT = 5000; corazones = []; dist = 0; pes = 0; jugado = 0; qR.current = 0; juego.current.limpiar(); setPesos(0); setMetros(0); setQ(0); };
         juego.current.estado = () => ({ pes, metros: Math.floor(dist / 10) });
-        const ajustarPesos = (d: number) => { pes = Math.max(0, pes + d); setPesos(pes); sonidoPesos(d, Math.abs(d) <= 2); };
+        const ajustarPesos = (d: number) => { pes = Math.max(0, pes + d); setPesos(pes); sonidoPesos(d, true); };
         (juego.current as unknown as { pesos: (d: number) => void }).pesos = ajustarPesos;
 
         const frame = (t: number) => {
@@ -382,7 +387,6 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
         return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', medir); };
     }, []);
 
-    const pesosDelta = (d: number) => (juego.current as unknown as { pesos: (d: number) => void }).pesos(d);
 
     // Seguir desde un nivel = partida nueva que arranca en ese nivel con E$ 0 y 0 m: el ranking solo cuenta
     // lo que se gana en esa partida, así que nadie acumula puntos de intentos anteriores.
@@ -390,10 +394,13 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
         iniciarPartida(); rondaR.current = elegirRonda(contestadasR.current); preguntasR.current = preguntas; setConPreguntas(preguntas);
         juego.current.reiniciar();
         if (desde > 0) { qR.current = desde * 5; setQ(qR.current); juego.current.limpiar(); }
+        setSaber(0); setSeguidas(0);
         cambiar('nivel');
     };
     // Seguir tras perder: misma partida, vuelve al inicio del nivel con lo que traía (E$ de preguntas incluidos).
     const seguir = () => {
+        if (seguidas >= MAX_SEGUIR || nivelMuerte === 0) { empezar(preguntasR.current, 0); return; }
+        setSeguidas((x) => x + 1);
         const n = nivelMuerte;
         rondaR.current.splice(n * 5, 5, ...preguntasNivel(n, contestadasR.current));
         (juego.current as unknown as { restaurar: (nivel: number) => void }).restaurar(n);
@@ -410,8 +417,9 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
     const responder = (ok: boolean) => {
         if (resp !== null || bloqueo) return;
         contestadasR.current.add(preg.p); guardarContestadas(contestadasR.current);
-        const t = token(); if (t) void ecopil.rpc('juego_contestar', { p_token: t, p_pregunta: preg.p });
-        setResp(ok); pesosDelta(ok ? 5 : -10); setPop({ id: Date.now(), delta: ok ? 5 : -10 }); if (ok) aciertosR.current += 1;
+        const t = token(); if (t) void ecopil.rpc('juego_contestar', { p_token: t, p_pregunta: preg.p, p_correcta: ok });
+        const d = ok ? 5 : -5;
+        setResp(ok); setSaber((x) => x + d); sonidoPesos(d); setPop({ id: Date.now(), delta: d }); if (ok) aciertosR.current += 1;
         setTimeout(() => {
             qR.current += 1;
             if (qR.current >= 20) {
@@ -457,7 +465,10 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
                 <>
                     <div className="absolute inset-x-0 top-0 flex items-center justify-between font-futura text-xs font-bold tabular-nums">
                         <span>{nivel.nombre} · {nivel.lugar}</span>
-                        <span className="relative"><PesosPop evento={pop} /><span key={pesos} className="pesos-bump rounded-full bg-ecopil-sun px-2 py-0.5 text-ink">E$ {pesos}</span></span>
+                        <span className="flex items-center gap-1">
+                            {conPreguntas && <span className="relative"><PesosPop evento={pop} /><span key={saber} className="pesos-bump rounded-full bg-brand-green px-2 py-0.5 text-ink">Saber {saber}</span></span>}
+                            <span key={pesos} className="pesos-bump rounded-full bg-ecopil-sun px-2 py-0.5 text-ink">E$ {pesos}</span>
+                        </span>
                     </div>
                     <div className="absolute left-0 top-5 font-futura text-[11px] opacity-70 tabular-nums">
                         {metros} m{conPreguntas ? ` · pregunta ${Math.min(20, q + 1)}/20` : ''} · récord E$ {record}
@@ -484,22 +495,24 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
                                 ))}
                             </div>
                             {resp !== null && (
-                                <p className="mt-2 text-xs font-bold">{resp ? '¡Correcto! +5 Ecopil pesos' : 'Uy, no. −10 Ecopil pesos'}</p>
+                                <p className="mt-2 text-xs font-bold">{resp ? '¡Correcto! +5 E$ de conocimiento' : 'Uy, no. −5 E$ de conocimiento'}</p>
                             )}
                         </div>
                     )}
                     {fase === 'fin' && (
                         <div className="absolute inset-y-0 left-24 right-0 flex flex-col items-center justify-center gap-1 text-center">
-                            <p className="font-display text-2xl">Juntaste E$ {pesos}</p>
-                            <p className="font-futura text-sm font-extrabold">{puntaje(pesos, aciertosR.current, metros)} puntos</p>
-                            <p className="text-xs opacity-80">Llegaste a {metros} m · toca para seguir desde {NIVELES[nivelMuerte].nombre}</p>
-                            {nivelMuerte > 0 && (
+                            <p className="font-display text-2xl">Carrera: {puntaje(pesos, metros)} pts</p>
+                            <p className="font-futura text-xs font-extrabold">E$ {pesos} · {metros} m{conPreguntas ? ` · Conocimiento ${saber >= 0 ? '+' : '−'}${Math.abs(saber)} E$` : ''}</p>
+                            <p className="text-xs opacity-80">{nivelMuerte > 0 && seguidas < MAX_SEGUIR
+                                ? `Toca para seguir desde ${NIVELES[nivelMuerte].nombre} (te quedan ${MAX_SEGUIR - seguidas})`
+                                : 'Toca para empezar desde el Nivel 1'}</p>
+                            {nivelMuerte > 0 && seguidas < MAX_SEGUIR && (
                                 <button type="button" onPointerDown={(e) => { e.stopPropagation(); e.preventDefault(); empezar(preguntasR.current, 0); }}
                                     className="font-futura rounded-full border-2 border-current px-3 py-1 text-[11px] font-extrabold">
                                     Empezar desde el Nivel 1
                                 </button>
                             )}
-                            {nivelMuerte > 0 && <p className="text-[10px] opacity-70">Sigues con los E$ que tenías al empezar el nivel. Las preguntas que ya contestaste no vuelven a salir.</p>}
+                            {nivelMuerte > 0 && seguidas < MAX_SEGUIR && <p className="text-[10px] opacity-70">Sigues con los E$ y metros que tenías al empezar el nivel. Las preguntas ya contestadas no vuelven a salir.</p>}
                             <Concurso jugador={jugador} guardado={guardado} />
                         </div>
                     )}
@@ -507,7 +520,7 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
                         <div className="absolute inset-y-0 left-24 right-0 flex flex-col items-center justify-center gap-1 text-center">
                             <p className="font-display text-2xl">¡Cruzaste Hidalgo!</p>
                             <p className="text-sm">Juntaste E$ {pesos} para ayudar a más nodos.</p>
-                            <p className="font-futura text-sm font-extrabold">{puntaje(pesos, aciertosR.current, metros)} puntos</p>
+                            <p className="font-futura text-sm font-extrabold">Carrera: {puntaje(pesos, metros)} pts{conPreguntas ? ` · Conocimiento ${saber >= 0 ? '+' : '−'}${Math.abs(saber)} E$` : ''}</p>
                             <p className="text-xs opacity-80">Toca para jugar de nuevo</p>
                             <Concurso jugador={jugador} guardado={guardado} />
                         </div>
