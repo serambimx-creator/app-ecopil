@@ -11,7 +11,7 @@ const MainMap = dynamic(() => import('@/components/maps/MainMap'), {
 
 function MapContent() {
     return (
-        <div className="theme-surface h-[calc(100vh-150px)] md:h-[calc(100vh-110px)] w-full mt-3 rounded-3xl overflow-hidden sticker bg-[var(--t-surface)] relative">
+        <div className="theme-surface text-[var(--t-text)] h-[calc(100vh-150px)] md:h-[calc(100vh-110px)] w-full mt-3 rounded-3xl overflow-hidden sticker bg-[var(--t-surface)] relative">
             <MainMap />
         </div>
     );
