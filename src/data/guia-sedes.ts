@@ -354,7 +354,7 @@ export const GUIA: SedeGuia[] = [
         ],
         fuentes: 'INAH (Huapalcalco); Amphibian Species of the World (Ambystoma velasci); Heredia-Bobadilla y Sunny (2021), Acta Zoológica Mexicana. La especie exacta que protege Ajolotequio (nativa; probablemente A. velasci) está por confirmar con el equipo.',
         llevar: ['Ropa de trabajo que se pueda ensuciar', 'Lo necesario para acampar', 'Ropa abrigadora para la noche', 'Respeto: observa a los animales sin sacarlos del agua'],
-        ojo: 'El temazcal (20 dic, 18:00) y el campamento de esa noche son opcionales; el temazcal tiene 20 lugares: apártalo en Mi registro o en el Programa. El 21 hay desayuno a las 9:30 y cierre de integración a las 10:30.',
+        ojo: 'El temazcal (20 dic, 18:00) y el campamento de esa noche son opcionales; el temazcal tiene 20 lugares: apártalo en Mi registro o en el Programa. El 21 hay desayuno a las 9:30 y cierre de integración a las 10:30; terminamos a las 12:00 y el regreso es por tu cuenta (en Los Romeros pasa una combi a la terminal).',
         servicios: {},
         trivia: [
             { p: '¿Qué puede regenerar un ajolote?', o: ['Patas, partes del corazón y del cerebro', 'Solo la cola', 'Nada, como nosotros'], dato: 'Por eso el ajolote se estudia en laboratorios de todo el mundo, aunque en vida silvestre está en peligro crítico.' },

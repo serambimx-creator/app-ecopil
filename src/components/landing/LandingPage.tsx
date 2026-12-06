@@ -193,7 +193,7 @@ const INFO_PRACTICA = [
     { titulo: 'Hospedaje y llegada', pose: 'asoma', color: 'bg-ecopil-sun', items: [
         'Llegada el 17 de diciembre. Bienvenida a las 19:30 en el Hotel City Express Tula.',
         'Del 17 al 19 dormimos en el hotel; la noche del 20 hay campamento opcional en Ajolotequio, Los Romeros (Tulancingo), con registro previo.',
-        'El 21 a las 12:00 te llevamos a las terminales para tu regreso.',
+        'El 21 terminamos a las 12:00 en Los Romeros. El regreso es por tu cuenta: ahí mismo pasa una combi que te lleva a la terminal.',
     ] },
     { titulo: 'Qué traer', pose: 'pala', color: 'bg-ecopil-leaf', items: [
         'Ropa de capas: en la sierra amanece entre 2 y 5 °C y al mediodía sube a 18 °C.',

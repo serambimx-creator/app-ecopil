@@ -58,7 +58,8 @@ export const PROGRAMA: DiaPrograma[] = [
         bloques: [
             { momento: 'Mañana', texto: 'Actividad extra (opcional): pajareada en Ajolotequio para quien se quedó al campamento. Trae binoculares si tienes.' },
             { momento: 'Mañana', texto: 'Desayuno a las 9:30 y cierre de integración a las 10:30 para despedirnos y llevarnos los acuerdos a cada nodo.' },
+            { momento: 'Mañana', texto: 'Terminamos a las 12:00. El regreso es por tu cuenta: en Los Romeros pasa una combi que te lleva a la terminal.' },
         ],
-        horas: [{ hora: '09:30', que: 'Desayuno' }, { hora: '10:30', que: 'Cierre de integración' }, { hora: '12:00', que: 'Salida a las terminales' }],
+        horas: [{ hora: '09:30', que: 'Desayuno' }, { hora: '10:30', que: 'Cierre de integración' }, { hora: '12:00', que: 'Fin del Encuentro' }],
     },
 ];
