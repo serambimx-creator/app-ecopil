@@ -56,8 +56,7 @@ begin
 end $$;
 
 -- 4) Carrera: puntos de partida = E$ de monedas + 1 por cada 100 m (las preguntas van a Conocimiento)
-alter table public.juego_partidas drop column if exists puntos;
-alter table public.juego_partidas add column puntos integer generated always as (coalesce(pesos, 0) + coalesce(metros, 0) / 100) stored;
+alter table public.juego_partidas alter column puntos set expression as (coalesce(pesos, 0) + coalesce(metros, 0) / 100);
 
 create or replace function public.juego_terminar(p_token text, p_partida uuid, p_pesos integer, p_metros integer, p_aciertos integer, p_con_preguntas boolean)
 returns jsonb language plpgsql security definer set search_path to 'public' as $function$
