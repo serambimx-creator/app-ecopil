@@ -31,14 +31,13 @@ export const PROGRAMA: DiaPrograma[] = [
         dia: '2026-12-19', titulo: 'Villa de Tezontepec y El Huixmi', sedes: ['tezontepec', 'invictus'],
         bloques: [
             { momento: 'Mañana', texto: 'En el camino aprendemos a usar el kit de bombas de semillas, damos mantenimiento a una reforestación y tenemos una feria ambiental en Villa de Tezontepec.' },
-            { momento: 'Tarde', texto: 'Visitamos ENOMEX y la Fundación Invictus en El Huixmi, donde hacemos voluntariado en su hospital de fauna silvestre, en colaboración con COESBIOH.' },
+            { momento: 'Tarde', texto: 'Visitamos la Fundación Invictus en El Huixmi, donde hacemos voluntariado en su hospital de fauna silvestre, en colaboración con COESBIOH.' },
             { momento: 'Noche', texto: 'Cena y piñatas en Invictus; después regresamos al hotel.' },
         ],
         horas: [
             { hora: '06:00', que: 'Desayuno grupo B' }, { hora: '06:30', que: 'Desayuno grupo A' },
             { hora: '07:00', que: 'Salida del hotel' }, { hora: '21:30', que: 'Regreso al hotel', aprox: true },
         ],
-        tip: 'Trae una identificación oficial para la visita a ENOMEX.',
     },
     {
         dia: '2026-12-20', titulo: 'Acaxochitlán y Ajolotequio', sedes: ['acaxochitlan', 'ajolotequio'],
@@ -56,10 +55,10 @@ export const PROGRAMA: DiaPrograma[] = [
     {
         dia: '2026-12-21', titulo: 'Cierre en Ajolotequio', sedes: ['ajolotequio'],
         bloques: [
-            { momento: 'Mañana', texto: 'Actividad extra (opcional): pajareada en Ajolotequio para quien se quedó al campamento. Trae binoculares si tienes.' },
+            { momento: 'Mañana', texto: 'Actividad extra (opcional): pajareada a las 7:00 en Ajolotequio para quien se quedó al campamento. Trae binoculares si tienes.' },
             { momento: 'Mañana', texto: 'Desayuno a las 9:30 y cierre de integración a las 10:30 para despedirnos y llevarnos los acuerdos a cada nodo.' },
             { momento: 'Mañana', texto: 'Terminamos a las 12:00. Te guiaremos al transporte público para llegar a la terminal de Tulancingo. Revisa con tiempo tu viaje de regreso.' },
         ],
-        horas: [{ hora: '09:30', que: 'Desayuno' }, { hora: '10:30', que: 'Cierre de integración' }, { hora: '12:00', que: 'Fin del Encuentro' }],
+        horas: [{ hora: '07:00', que: 'Pajareada (opcional)' }, { hora: '09:30', que: 'Desayuno' }, { hora: '10:30', que: 'Cierre de integración' }, { hora: '12:00', que: 'Fin del Encuentro' }],
     },
 ];

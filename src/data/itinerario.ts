@@ -47,7 +47,7 @@ export const ITINERARIO: BloqueDia[] = [
   },
   {
     dia: '19 DIC',
-    sede: 'Villa de Tezontepec → ENOMEX → Invictus, El Huixmi  ·  Base: Hotel City Express Tula',
+    sede: 'Villa de Tezontepec → Invictus, El Huixmi  ·  Base: Hotel City Express Tula',
     teaser: 'Restauración, feria en la plaza, murales y piñatas al caer la noche.',
     actividades: [
       { hora: '06:00–07:00', titulo: 'Desayuno en 2 equipos', detalle: 'Grupo B 6:00–6:30 · Grupo A 6:30–7:00 · Hotel Tula' },
@@ -56,8 +56,6 @@ export const ITINERARIO: BloqueDia[] = [
       { hora: '09:20–09:50', titulo: 'Traslado al centro de Villa de Tezontepec', esTraslado: true },
       { hora: '10:00–11:30', titulo: 'Feria ambiental en el centro', detalle: '5 talleres · Karla, Alexia y Luis' },
       { hora: '11:30–12:00', titulo: 'Limpieza del sitio y caminata al autobús', detalle: 'Mahely y Wendy' },
-      { hora: '12:00–12:20', titulo: 'Traslado a ENOMEX', esTraslado: true },
-      { hora: '12:20–13:30', titulo: 'Recorrido ENOMEX', detalle: 'Luis y Moi · Requisitos (INE, EPP, ropa) por confirmar', pendiente: true },
       { hora: '13:45–16:00', titulo: 'Comida y traslado', detalle: 'Por confirmar', esTraslado: true },
       { hora: '16:00–16:20', titulo: 'Inauguración de mural en escuela', detalle: 'Moi y Alexia', pendiente: true },
       { hora: '16:20–16:50', titulo: 'Traslado al museo', esTraslado: true },
@@ -92,7 +90,7 @@ export const ITINERARIO: BloqueDia[] = [
     sede: 'Ajolotequio, Los Romeros (Tulancingo)  ·  Cierre de integración',
     teaser: 'Pajareada al amanecer y despedida antes de volver a casa.',
     actividades: [
-      { hora: '', titulo: 'Pajareada (actividad extra, opcional)', detalle: 'Para quien se quedó al campamento' },
+      { hora: '07:00', titulo: 'Pajareada (actividad extra, opcional)', detalle: 'Para quien se quedó al campamento' },
       { hora: '09:30–10:30', titulo: 'Desayuno' },
       { hora: '10:30–12:00', titulo: 'Cierre de integración' },
       { hora: '12:00', titulo: 'Fin del Encuentro', detalle: 'Los guiamos al transporte público a la terminal de Tulancingo; cada quien revisa su viaje de regreso' },
@@ -109,6 +107,6 @@ export const ACTIVIDADES_EXTRA = [
   {
     titulo: 'Pajareada',
     descripcion:
-      'El 21 por la mañana en Ajolotequio, para quien se quedó al campamento. Actividad opcional: trae binoculares si tienes.',
+      'El 21 a las 7:00 en Ajolotequio, para quien se quedó al campamento. Actividad opcional: trae binoculares si tienes.',
   },
 ];

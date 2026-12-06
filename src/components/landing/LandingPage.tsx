@@ -164,7 +164,6 @@ function ContactCards({ onSwitchView }: { onSwitchView?: (v: ViewType) => void }
 
 // Para sumar un aliado: logo en public/logos y una línea aquí.
 const ALIADOS = [
-    { nombre: 'Reciclum', logo: '/logos/reciclum.svg', h: 'h-6' },
     { nombre: 'COESBIOH · Comisión Estatal de Biodiversidad de Hidalgo', logo: '/logos/coesbioh.png', h: 'h-10' },
     { nombre: 'Cascadas Dos Mundos', logo: '/logos/huetzitli.png', h: 'h-11' },
     { nombre: 'Invictus · Conciencia, ciencia y corazón', logo: '/logos/invictus.png', h: 'h-11' },
@@ -184,7 +183,6 @@ const ALIADOS = [
     { nombre: 'Watergram', logo: '/logos/watergram.webp', h: 'h-7' },
     { nombre: 'Valia Energía', logo: '/logos/valia-energia.webp', h: 'h-8' },
     { nombre: 'AC Expertos en Energía', logo: '/logos/ac-energia.webp', h: 'h-10' },
-    { nombre: 'ENOMEX · Enovaciones Mexicanas de Alambre', logo: '/logos/enomex.webp', h: 'h-9' },
     { nombre: 'Norte 19 · Promotora de Hoteles', logo: '/logos/norte19.webp', h: 'h-8' },
     { nombre: 'PAU', logo: '/logos/pau.webp', h: 'h-9' },
 ];
