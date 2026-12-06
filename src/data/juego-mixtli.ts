@@ -107,7 +107,7 @@ export const NIVELES: Nivel[] = [
             { p: '¿Qué residuo sí va a la composta?', o: ['Cáscaras de fruta', 'Pilas', 'Unicel'] },
             { p: '¿Qué es un temazcal?', o: ['Un baño de vapor tradicional', 'Una tienda de campaña', 'Una cascada'] },
             { p: '¿Qué es el tequio?', o: ['Trabajo colectivo para el bien común', 'Un tipo de ajolote', 'Una fiesta'] },
-            { p: '¿Qué ajolote tiene registros en Hidalgo?', o: ['El ajolote de meseta', 'El ajolote de Xochimilco', 'Ninguno'] },
+            { p: '¿Qué ajolote protege Ajolotequio, en Tulancingo?', o: ['El ajolote de meseta', 'El ajolote de Xochimilco', 'Ninguno'] },
             { p: 'El ajolote conserva su forma de larva toda la vida. A eso se le llama…', o: ['Neotenia', 'Metamorfosis', 'Hibernación'] },
             { p: '¿Cómo está el acuífero de Acaxochitlán según CONAGUA (2024)?', o: ['En déficit: no hay agua disponible para más concesiones', 'Con agua de sobra', 'Seco por completo'] },
             { p: '¿Por qué el bosque ayuda a recargar los acuíferos?', o: ['Favorece que la lluvia se infiltre al subsuelo', 'Los árboles fabrican agua', 'No tiene relación'] },
