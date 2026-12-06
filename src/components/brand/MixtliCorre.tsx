@@ -34,22 +34,21 @@ const puntaje = (pesos: number, aciertos: number, metros: number) => pesos + 10 
 
 const barajar = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
-// 5 preguntas por nivel, primero las que este celular no ha visto; si se acaban, ese nivel vuelve a empezar.
-function elegirRonda(): Pregunta[] {
-    let vistas: string[] = [];
-    try { vistas = JSON.parse(localStorage.getItem(VISTAS_KEY) || '[]'); } catch { /* */ }
-    const ronda: Pregunta[] = [];
-    for (const n of NIVELES) {
-        let nuevas = n.preguntas.filter((q) => !vistas.includes(q.p));
-        if (nuevas.length < 5) {
-            vistas = vistas.filter((v) => !n.preguntas.some((q) => q.p === v));
-            nuevas = [...barajar(nuevas), ...barajar(n.preguntas.filter((q) => !nuevas.includes(q)))];
-        } else nuevas = barajar(nuevas);
-        ronda.push(...nuevas.slice(0, 5));
-    }
-    try { localStorage.setItem(VISTAS_KEY, JSON.stringify(vistas)); } catch { /* */ }
-    return ronda;
+// Cada pregunta sale una sola vez por agente (en todas sus partidas). Hasta 5 por nivel, solo de las no
+// contestadas; si se acaban, ese tramo se corre sin pregunta. Así nadie gana ventaja memorizando.
+const CONTESTADAS_KEY = 'mixtli_contestadas';
+function leerContestadas(): Set<string> {
+    try { return new Set(JSON.parse(localStorage.getItem(CONTESTADAS_KEY) || '[]') as string[]); } catch { return new Set(); }
 }
+function guardarContestadas(c: Set<string>) { try { localStorage.setItem(CONTESTADAS_KEY, JSON.stringify([...c])); } catch { /* */ } }
+function preguntasNivel(nivel: number, contestadas: Set<string>): (Pregunta | null)[] {
+    const libres = barajar(NIVELES[nivel].preguntas.filter((q) => !contestadas.has(q.p))).slice(0, 5);
+    return [...libres, ...Array(5 - libres.length).fill(null)];
+}
+function elegirRonda(contestadas: Set<string>): (Pregunta | null)[] {
+    return NIVELES.flatMap((_, n) => preguntasNivel(n, contestadas));
+}
+
 function marcarVista(q: Pregunta) {
     try {
         const v: string[] = JSON.parse(localStorage.getItem(VISTAS_KEY) || '[]');
@@ -179,7 +178,10 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
     const [fase, setFase] = useState<Fase>('listo');
     const [pesos, setPesos] = useState(0);
     const [pop, setPop] = useState<{ id: number; delta: number } | null>(null);
-    const [nivelMuerte, setNivelMuerte] = useState(0); // nivel (0-3) donde perdió; se puede seguir desde ahí
+    const [nivelMuerte, setNivelMuerte] = useState(0); // nivel (0-3) donde perdió; se sigue desde ahí
+    // Checkpoint: E$, distancia y aciertos al empezar cada nivel. Al perder se vuelve a eso, en la misma partida.
+    const checkR = useRef({ pes: 0, dist: 0, aciertos: 0 });
+    const contestadasR = useRef<Set<string>>(new Set()); // preguntas que este agente ya contestó: no vuelven a salir
     const [metros, setMetros] = useState(0);
     const [q, setQ] = useState(0);
     const [ops, setOps] = useState<{ t: string; ok: boolean }[]>([]);
@@ -196,10 +198,17 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
     const [conPreguntas, setConPreguntas] = useState(true);
     const preguntasR = useRef(true);
     const qR = useRef(0);
-    const rondaR = useRef<Pregunta[]>([]);
+    const rondaR = useRef<(Pregunta | null)[]>([]);
     const juego = useRef({ salto: () => {}, reiniciar: () => {}, limpiar: () => {}, estado: () => ({ pes: 0, metros: 0 }), terminar: () => {} });
 
     const token = () => { try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } };
+    useEffect(() => {
+        contestadasR.current = leerContestadas();
+        const t = token(); if (!t) return;
+        ecopil.rpc('juego_contestadas', { p_token: t }).then(({ data }) => {
+            if (Array.isArray(data)) { (data as string[]).forEach((p) => contestadasR.current.add(p)); guardarContestadas(contestadasR.current); }
+        });
+    }, []);
     const iniciarPartida = async () => {
         partidaR.current = null; aciertosR.current = 0; setGuardado(null);
         const t = token(); if (!t) return;
@@ -208,7 +217,6 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
     };
     juego.current.terminar = () => {
         const t = token(), pid = partidaR.current; if (!t || !pid) return;
-        partidaR.current = null;
         const { pes, metros } = juego.current.estado();
         ecopil.rpc('juego_terminar', { p_token: t, p_partida: pid, p_pesos: pes, p_metros: metros, p_aciertos: aciertosR.current, p_con_preguntas: preguntasR.current })
             .then(({ data }) => {
@@ -241,7 +249,13 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
                 for (let k = 0; k < 7; k++) corazones.push({ x: MX + MW / 2, y: y + MH / 2, vx: (Math.random() - 0.5) * 0.25, vy: -0.08 - Math.random() * 0.15, vida: 1 });
             }
         };
-        juego.current.limpiar = () => { obs = []; mon = []; maris = []; tunas = []; sigO = 600; vel = VEL0 + 0.04 * Math.floor(qR.current / 5); };
+        juego.current.limpiar = () => { obs = []; mon = []; maris = []; tunas = []; sigO = 600; vel = VEL0 + 0.04 * Math.floor(qR.current / 5); checkR.current = { pes, dist, aciertos: aciertosR.current }; };
+        (juego.current as unknown as { restaurar: (nivel: number) => void }).restaurar = (nivel: number) => {
+            const cp = checkR.current;
+            y = SUELO - MH; vy = 0; alas = 0; inmune = 0; vidas = 0; sigT = 5000; corazones = []; jugado = 0;
+            dist = cp.dist; pes = cp.pes; aciertosR.current = cp.aciertos; qR.current = nivel * 5;
+            juego.current.limpiar(); setPesos(pes); setMetros(Math.floor(dist / 10)); setQ(qR.current);
+        };
         juego.current.reiniciar = () => { y = SUELO - MH; vy = 0; alas = 0; inmune = 0; vidas = 0; sigT = 5000; corazones = []; dist = 0; pes = 0; jugado = 0; qR.current = 0; juego.current.limpiar(); setPesos(0); setMetros(0); setQ(0); };
         juego.current.estado = () => ({ pes, metros: Math.floor(dist / 10) });
         const ajustarPesos = (d: number) => { pes = Math.max(0, pes + d); setPesos(pes); sonidoPesos(d, Math.abs(d) <= 2); };
@@ -304,9 +318,16 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
                     }
                 } else if (jugado >= TRAMO_MS && preguntasR.current) {
                     jugado = 0;
-                    const pq = rondaR.current[qR.current]; marcarVista(pq); setOps(revolver(pq));
+                    const pq = rondaR.current[qR.current];
+                    if (!pq || contestadasR.current.has(pq.p)) { // ya no quedan preguntas nuevas: se sigue corriendo
+                        qR.current += 1; setQ(qR.current);
+                        if (qR.current >= 20) { cambiar('gano'); juego.current.terminar(); }
+                        else if (qR.current % 5 === 0) { juego.current.limpiar(); cambiar('nivel'); }
+                    } else {
+                    marcarVista(pq); setOps(revolver(pq));
                     setResp(null); setQ(qR.current); cambiar('pregunta');
                     setBloqueo(true); setTimeout(() => setBloqueo(false), BLOQUEO_MS);
+                    }
                 }
             }
             c.clearRect(0, 0, W, H);
@@ -366,21 +387,30 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
     // Seguir desde un nivel = partida nueva que arranca en ese nivel con E$ 0 y 0 m: el ranking solo cuenta
     // lo que se gana en esa partida, así que nadie acumula puntos de intentos anteriores.
     const empezar = (preguntas = preguntasR.current, desde = 0) => {
-        iniciarPartida(); rondaR.current = elegirRonda(); preguntasR.current = preguntas; setConPreguntas(preguntas);
+        iniciarPartida(); rondaR.current = elegirRonda(contestadasR.current); preguntasR.current = preguntas; setConPreguntas(preguntas);
         juego.current.reiniciar();
         if (desde > 0) { qR.current = desde * 5; setQ(qR.current); juego.current.limpiar(); }
+        cambiar('nivel');
+    };
+    // Seguir tras perder: misma partida, vuelve al inicio del nivel con lo que traía (E$ de preguntas incluidos).
+    const seguir = () => {
+        const n = nivelMuerte;
+        rondaR.current.splice(n * 5, 5, ...preguntasNivel(n, contestadasR.current));
+        (juego.current as unknown as { restaurar: (nivel: number) => void }).restaurar(n);
         cambiar('nivel');
     };
     const tocar = () => {
         const f = faseR.current;
         if (f === 'jugando') juego.current.salto();
         else if (f === 'nivel') cambiar('jugando');
-        else if (f === 'fin') empezar(preguntasR.current, nivelMuerte);
+        else if (f === 'fin') seguir();
         else if (f === 'gano') empezar();
     };
 
     const responder = (ok: boolean) => {
         if (resp !== null || bloqueo) return;
+        contestadasR.current.add(preg.p); guardarContestadas(contestadasR.current);
+        const t = token(); if (t) void ecopil.rpc('juego_contestar', { p_token: t, p_pregunta: preg.p });
         setResp(ok); pesosDelta(ok ? 5 : -10); setPop({ id: Date.now(), delta: ok ? 5 : -10 }); if (ok) aciertosR.current += 1;
         setTimeout(() => {
             qR.current += 1;
@@ -469,7 +499,7 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
                                     Empezar desde el Nivel 1
                                 </button>
                             )}
-                            {nivelMuerte > 0 && <p className="text-[10px] opacity-70">Al seguir desde un nivel empiezas con E$ 0: para el ranking cuenta lo que juntes en esa partida.</p>}
+                            {nivelMuerte > 0 && <p className="text-[10px] opacity-70">Sigues con los E$ que tenías al empezar el nivel. Las preguntas que ya contestaste no vuelven a salir.</p>}
                             <Concurso jugador={jugador} guardado={guardado} />
                         </div>
                     )}
