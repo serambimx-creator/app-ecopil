@@ -226,7 +226,7 @@ function Contenido() {
                 )}
 
                 <Revela>
-                    <Link href="/guia" className="sticker flex items-center justify-center gap-2 rounded-full bg-brand-green px-4 py-3 text-sm font-extrabold text-ink">
+                    <Link href={`/guia?reto=${s.slug}`} className="sticker flex items-center justify-center gap-2 rounded-full bg-brand-green px-4 py-3 text-sm font-extrabold text-ink">
                         <Gamepad2 size={18} /> Resolver el reto de Mixtli de esta sede
                     </Link>
                 </Revela>

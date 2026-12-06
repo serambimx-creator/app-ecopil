@@ -238,7 +238,7 @@ function MiRegistroContenido() {
 
 export default function MiRegistroPage() {
     return (
-        <div className="theme-surface min-h-[80vh] flex flex-col items-center py-6 bg-[var(--t-bg)]">
+        <div className="theme-surface text-[var(--t-text)] min-h-[80vh] flex flex-col items-center py-6 bg-[var(--t-bg)]">
             <div className="w-full max-w-md">
                 <Suspense fallback={null}><MiRegistroContenido /></Suspense>
             </div>

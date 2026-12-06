@@ -7,13 +7,14 @@ import Link from 'next/link';
 import { clsx } from 'clsx';
 import { ChevronDown, Navigation, Map as MapIcon, Check, Sparkles, Backpack, BookOpen, Wifi, Lightbulb, Bus, ChevronRight } from 'lucide-react';
 import Mixtli from '@/components/brand/Mixtli';
+import { ecopil, TOKEN_KEY } from '@/lib/ecopil';
+import { PesosPop, sonidoPesos } from '@/lib/pesosFx';
 import { GUIA, type SedeGuia } from '@/data/guia-sedes';
 import { usePublico, ahoraHidalgo } from '@/lib/encuentro';
 
 const DIAS = [17, 18, 19, 20, 21];
 const CHECK_KEY = 'guia_checklist';
-const TRIVIA_KEY = 'guia_trivia';
-const VISTAS_KEY = 'guia_trivia_vistas';
+const RESP_KEY = 'guia_respuestas';
 
 function leer<T>(k: string, d: T): T { try { return JSON.parse(localStorage.getItem(k) || '') as T; } catch { return d; } }
 function guardar(k: string, v: unknown) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin storage */ } }
@@ -34,25 +35,48 @@ function Seccion({ titulo, icono: Icono, abierta, toggle, extra, children }: {
     );
 }
 
-function Trivia({ s, vistas, verla, reiniciar, marcar }: {
-    s: SedeGuia; vistas: string[]; verla: (p: string) => void; reiniciar: () => void; marcar: () => void;
+type Respondidas = Record<string, boolean>; // pregunta -> ¿acertó?
+
+function Trivia({ s, resp, responder }: {
+    s: SedeGuia; resp: Respondidas; responder: (p: string, ok: boolean) => Promise<number>;
 }) {
-    // Muestra primero las preguntas que este celular no ha visto; al acabarse, vuelven a empezar.
+    // Cada pregunta se contesta una sola vez: acierto +5 E$, error -5 E$ (marcador de Conocimiento). Al terminar, resumen.
     const [actual, setActual] = useState<string | null>(null);
     const [elegida, setElegida] = useState<string | null>(null);
-    const pendientes = s.trivia.filter((q) => !vistas.includes(q.p));
-    const q = s.trivia.find((x) => x.p === actual) ?? pendientes[0] ?? s.trivia[0];
-    const ops = useMemo(() => q.o.map((t, i) => ({ t, ok: i === 0 })).sort((a, b) => a.t.localeCompare(b.t)), [q]);
+    const [pop, setPop] = useState<{ id: number; delta: number } | null>(null);
+    const [delta, setDelta] = useState<number | null>(null);
+    const pendientes = s.trivia.filter((q) => !(q.p in resp));
+    const q = s.trivia.find((x) => x.p === actual) ?? pendientes[0];
+    const ops = useMemo(() => q ? q.o.map((t, i) => ({ t, ok: i === 0 })).sort((a, b) => a.t.localeCompare(b.t)) : [], [q]);
     const okElegida = ops.find((o) => o.t === elegida)?.ok;
-    const responder = (o: { t: string; ok: boolean }) => { setActual(q.p); setElegida(o.t); verla(q.p); if (o.ok) marcar(); };
-    const otra = () => { if (pendientes.length === 0 || (pendientes.length === 1 && pendientes[0].p === q.p)) reiniciar(); setActual(null); setElegida(null); };
+    const elegir = async (o: { t: string; ok: boolean }) => {
+        if (!q || elegida !== null) return;
+        setActual(q.p); setElegida(o.t);
+        const d = await responder(q.p, o.ok); setDelta(d);
+        if (d) { sonidoPesos(d); setPop({ id: Date.now(), delta: d }); }
+    };
+    const otra = () => { setActual(null); setElegida(null); setDelta(null); };
+    const aciertos = s.trivia.filter((x) => resp[x.p] === true).length;
+    const contestadas = s.trivia.filter((x) => x.p in resp).length;
+    const ganados = aciertos * 5 - (contestadas - aciertos) * 5;
+
+    if (!q) {
+        return (
+            <div className="sticker rounded-2xl bg-ecopil-sun p-4 text-ink">
+                <p className="font-futura text-[10px] font-extrabold uppercase tracking-wider">Reto de Mixtli · completado</p>
+                <p className="font-display mt-1 text-2xl leading-tight">{ganados >= 0 ? '+' : '−'}{Math.abs(ganados)} E$ en esta sede</p>
+                <p className="mt-1 text-xs font-semibold">Acertaste {aciertos} de {s.trivia.length}. Ya no hay más preguntas aquí; sigue con las otras sedes.</p>
+            </div>
+        );
+    }
     return (
-        <div className="sticker rounded-2xl bg-ecopil-sun p-4 text-ink">
-            <p className="font-futura text-[10px] font-extrabold uppercase tracking-wider">Reto de Mixtli · {s.trivia.length} preguntas</p>
+        <div className="sticker relative rounded-2xl bg-ecopil-sun p-4 text-ink">
+            <PesosPop evento={pop} />
+            <p className="font-futura text-[10px] font-extrabold uppercase tracking-wider">Reto de Mixtli · pregunta {Math.min(s.trivia.length, contestadas + (elegida === null ? 1 : 0))} de {s.trivia.length}</p>
             <p className="mt-1 font-bold leading-snug">{q.p}</p>
             <div className="mt-2 grid gap-1.5">
                 {ops.map((o) => (
-                    <button key={o.t} type="button" disabled={elegida !== null} onClick={() => responder(o)}
+                    <button key={o.t} type="button" disabled={elegida !== null} onClick={() => elegir(o)}
                         className={clsx('rounded-xl border-2 border-ink px-3 py-1.5 text-left text-xs font-bold transition-colors',
                             elegida === null ? 'bg-white/70 active:bg-white' : o.ok ? 'bg-brand-green' : elegida === o.t ? 'bg-ecopil-red/40' : 'bg-white/40 opacity-60')}>
                         {o.t}
@@ -61,17 +85,19 @@ function Trivia({ s, vistas, verla, reiniciar, marcar }: {
             </div>
             {elegida !== null && (
                 <>
-                    <p className="mt-2 text-xs font-semibold">{okElegida ? '¡Bien! ' : 'Casi. '}{q.dato}</p>
-                    <button type="button" onClick={otra} className="font-futura mt-2 rounded-full bg-ink px-3 py-1.5 text-[11px] font-extrabold text-white">Otra pregunta</button>
+                    <p className="mt-2 text-xs font-semibold">{okElegida ? '¡Bien! ' : 'Casi. '}{delta === 0 ? '(Ya la habías contestado en el juego: sin E$.) ' : delta === null ? '' : `${delta > 0 ? '+' : '−'}${Math.abs(delta)} E$. `}{q.dato}</p>
+                    <button type="button" onClick={otra} className="font-futura mt-2 rounded-full bg-ink px-3 py-1.5 text-[11px] font-extrabold text-white">
+                        {pendientes.filter((x) => x.p !== q.p).length > 0 ? 'Siguiente pregunta' : 'Ver mi resultado'}
+                    </button>
                 </>
             )}
         </div>
     );
 }
 
-function SedeCard({ s, llegar, checks, toggleCheck, vistas, verla, reiniciar, marcarTrivia }: {
+function SedeCard({ s, llegar, checks, toggleCheck, resp, responder }: {
     s: SedeGuia; llegar?: string; checks: string[]; toggleCheck: (item: string) => void;
-    vistas: string[]; verla: (p: string) => void; reiniciar: () => void; marcarTrivia: () => void;
+    resp: Respondidas; responder: (p: string, ok: boolean) => Promise<number>;
 }) {
     const [abierta, setAbierta] = useState<string | null>('haremos');
     const t = (k: string) => setAbierta(abierta === k ? null : k);
@@ -146,7 +172,7 @@ function SedeCard({ s, llegar, checks, toggleCheck, vistas, verla, reiniciar, ma
                     </Seccion>
                 )}
 
-                <Trivia s={s} vistas={vistas} verla={verla} reiniciar={reiniciar} marcar={marcarTrivia} />
+                <div id={`reto-${s.slug}`} className="scroll-mt-20"><Trivia s={s} resp={resp} responder={responder} /></div>
             </div>
         </article>
     );
@@ -157,11 +183,20 @@ function GuiaPageContenido() {
     const enEvento = ahoraHidalgo().dia.startsWith('2026-12') && DIAS.includes(hoy);
     const [dia, setDia] = useState(enEvento ? hoy : 18);
     const [checks, setChecks] = useState<string[]>([]);
-    const [trivias, setTrivias] = useState<string[]>([]);
-    const [vistas, setVistas] = useState<string[]>([]);
+    const [resp, setResp] = useState<Respondidas>({});
+    const [saldo, setSaldo] = useState(0);
+    // Desde "Conoce el territorio": /guia?reto=slug abre el día de esa sede y baja a su reto.
+    useEffect(() => {
+        const slug = new URLSearchParams(window.location.search).get('reto');
+        const sede = GUIA.find((g) => g.slug === slug); if (!sede) return;
+        if (!sede.dias.includes(dia)) setDia(sede.dias[0]);
+        const t = setTimeout(() => document.getElementById(`reto-${sede.slug}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350);
+        return () => clearTimeout(t);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
     const { datos } = usePublico();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- leer localStorage tras hidratar
-    useEffect(() => { setChecks(leer(CHECK_KEY, [])); setTrivias(leer(TRIVIA_KEY, [])); setVistas(leer(VISTAS_KEY, [])); }, []);
+    useEffect(() => { setChecks(leer(CHECK_KEY, [])); setResp(leer(RESP_KEY, {})); }, []);
 
     // "Cómo llegar": el enlace que el staff puso en el cronograma, si hay
     const llegar = useMemo(() => {
@@ -171,9 +206,23 @@ function GuiaPageContenido() {
     }, [datos]);
 
     const toggleCheck = (k: string) => setChecks((c) => { const n = c.includes(k) ? c.filter((x) => x !== k) : [...c, k]; guardar(CHECK_KEY, n); return n; });
-    const marcarTrivia = (slug: string) => setTrivias((t) => { if (t.includes(slug)) return t; const n = [...t, slug]; guardar(TRIVIA_KEY, n); return n; });
-    const verla = (p: string) => setVistas((v) => { if (v.includes(p)) return v; const n = [...v, p]; guardar(VISTAS_KEY, n); return n; });
-    const reiniciar = (s: SedeGuia) => setVistas((v) => { const n = v.filter((p) => !s.trivia.some((q) => q.p === p)); guardar(VISTAS_KEY, n); return n; });
+    // Saldo de E$ de la guía: vive en Supabase (una vez por pregunta y por agente); aquí solo hay copia local.
+    useEffect(() => {
+        const t = (() => { try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } })(); if (!t) return;
+        ecopil.rpc('guia_estado', { p_token: t }).then(({ data }) => {
+            if (data) { setSaldo(data.saldo ?? 0); setResp(data.respondidas ?? {}); guardar(RESP_KEY, data.respondidas ?? {}); }
+        });
+    }, []);
+    const responder = async (p: string, ok: boolean) => {
+        setResp((r) => { const n = { ...r, [p]: ok }; guardar(RESP_KEY, n); return n; });
+        const t = (() => { try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } })();
+        const d = ok ? 5 : -5;
+        if (!t) { setSaldo((x) => x + d); return d; }
+        const { data } = await ecopil.rpc('guia_responder', { p_token: t, p_pregunta: p, p_correcta: ok });
+        if (data) { setSaldo(data.saldo ?? 0); return data.delta ?? 0; }
+        setSaldo((x) => x + d); return d;
+    };
+    const totalPreg = GUIA.reduce((n, g) => n + g.trivia.length, 0);
     const sedes = GUIA.filter((s) => s.dias.includes(dia));
 
     return (
@@ -182,7 +231,8 @@ function GuiaPageContenido() {
                 <div className="flex-1">
                     <h1 className="font-display text-3xl font-semibold leading-none">Guía de sedes</h1>
                     <p className="mt-2 text-sm text-[var(--t-text-muted)]">Qué haremos en cada lugar, qué llevar y cómo llegar. Resuelve los retos de Mixtli.</p>
-                    <p className="font-futura mt-2 text-xs font-extrabold text-[var(--t-accent)]">Retos resueltos: {trivias.length}/{GUIA.length}</p>
+                    <p className="font-futura mt-2 text-xs font-extrabold text-[var(--t-accent)]">Tu Conocimiento: <span key={saldo} className="pesos-bump">{saldo}</span> E$ · {Object.keys(resp).length}/{totalPreg} preguntas</p>
+                    <p className="mt-1 text-xs text-[var(--t-text-muted)]">Cada pregunta cuenta una sola vez: acierto +5 E$, error −5 E$. Suma con las preguntas del juego de Mixtli. Lee "Conoce el territorio" antes de responder.</p>
                 </div>
                 <Mixtli pose="lupa" height={96} className="shrink-0" />
             </header>
@@ -230,7 +280,7 @@ function GuiaPageContenido() {
                 <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
                     {sedes.map((s) => (
                         <SedeCard key={s.slug} s={s} llegar={llegar[s.slug]} checks={checks} toggleCheck={toggleCheck}
-                            vistas={vistas} verla={verla} reiniciar={() => reiniciar(s)} marcarTrivia={() => marcarTrivia(s.slug)} />
+                            resp={resp} responder={responder} />
                     ))}
                 </div>
             )}

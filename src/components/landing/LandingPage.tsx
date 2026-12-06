@@ -164,7 +164,6 @@ function ContactCards({ onSwitchView }: { onSwitchView?: (v: ViewType) => void }
 
 // Para sumar un aliado: logo en public/logos y una línea aquí.
 const ALIADOS = [
-    { nombre: 'Reciclum', logo: '/logos/reciclum.svg', h: 'h-6' },
     { nombre: 'COESBIOH · Comisión Estatal de Biodiversidad de Hidalgo', logo: '/logos/coesbioh.png', h: 'h-10' },
     { nombre: 'Cascadas Dos Mundos', logo: '/logos/huetzitli.png', h: 'h-11' },
     { nombre: 'Invictus · Conciencia, ciencia y corazón', logo: '/logos/invictus.png', h: 'h-11' },
@@ -184,7 +183,6 @@ const ALIADOS = [
     { nombre: 'Watergram', logo: '/logos/watergram.webp', h: 'h-7' },
     { nombre: 'Valia Energía', logo: '/logos/valia-energia.webp', h: 'h-8' },
     { nombre: 'AC Expertos en Energía', logo: '/logos/ac-energia.webp', h: 'h-10' },
-    { nombre: 'ENOMEX · Enovaciones Mexicanas de Alambre', logo: '/logos/enomex.webp', h: 'h-9' },
     { nombre: 'Norte 19 · Promotora de Hoteles', logo: '/logos/norte19.webp', h: 'h-8' },
     { nombre: 'PAU', logo: '/logos/pau.webp', h: 'h-9' },
     { nombre: 'Volkswagen', logo: '/logos/volkswagen.svg', h: 'h-10' },
@@ -199,7 +197,7 @@ const INFO_PRACTICA = [
     { titulo: 'Hospedaje y llegada', pose: 'asoma', color: 'bg-ecopil-sun', items: [
         'Llegada el 17 de diciembre. Bienvenida a las 19:30 en el Hotel City Express Tula.',
         'Del 17 al 19 dormimos en el hotel; la noche del 20 hay campamento opcional en Ajolotequio, Los Romeros (Tulancingo), con registro previo.',
-        'El 21 a las 12:00 te llevamos a las terminales para tu regreso.',
+        'El 21 terminamos a las 12:00 en Los Romeros. Te guiaremos al transporte público para llegar a la terminal de Tulancingo. Revisa con tiempo tu viaje de regreso.',
     ] },
     { titulo: 'Qué traer', pose: 'pala', color: 'bg-ecopil-leaf', items: [
         'Ropa de capas: en la sierra amanece entre 2 y 5 °C y al mediodía sube a 18 °C.',
@@ -210,7 +208,7 @@ const INFO_PRACTICA = [
     { titulo: 'Dinero y salud', pose: 'lupa', color: 'bg-ecopil-orange', items: [
         'Lleva efectivo: propinas en Xoxafi, compras personales y $30 de entrada al manantial.',
         'Avísanos de alergias o medicamentos en tu registro; tu contacto de emergencia se queda con el staff.',
-        'Si te sientes mal en cualquier momento, busca a alguien del staff con playera de #NodoPachuca.',
+        'Si te sientes mal en cualquier momento, busca a alguien del staff del Nodo Pachuca.',
     ] },
     { titulo: 'Durante el Encuentro', pose: 'sembrando', color: 'bg-brand-green', items: [
         'Te asignamos Grupo A o B: define tu turno de desayuno.',

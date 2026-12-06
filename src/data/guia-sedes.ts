@@ -315,14 +315,14 @@ export const GUIA: SedeGuia[] = [
         slug: 'ajolotequio', nombre: 'Los Romeros, Tulancingo · Ajolotequio', dias: [20, 21], foto: '/guia/optimized/ajolote.webp',
         coords: [20.0843785, -98.3692634], altitud: '2,100 msnm', temp: '6–20 °C', clima: 'Templado',
         resumen: 'Espacio de conservación del ajolote en Los Romeros, Tulancingo. Aquí hacemos tequio, aprendemos de los ajolotes, nos damos un temazcal, acampamos y cerramos el Encuentro.',
-        haremos: ['Construir una biopiscina', 'Reforestar y aprender de los ajolotes', 'Actividad extra: temazcal (20 lugares, apártalo) y campamento', 'Actividad extra: pajareada el 21 por la mañana', 'Cierre de integración el 21'],
+        haremos: ['Construir una biopiscina', 'Reforestar y aprender de los ajolotes', 'Actividad extra: temazcal (20 lugares, apártalo) y campamento', 'Actividad extra: pajareada el 21 a las 7:00', 'Cierre de integración el 21'],
         historia: '"Tulancingo" viene del náhuatl: "lugar de pequeños tules". Es la segunda ciudad más grande de Hidalgo.',
         geologia: 'Cuenca rodeada de serranías volcánicas con suelos fértiles y manantiales.',
         biologia: 'El ajolote es un anfibio que conserva su forma de larva toda la vida y puede regenerar extremidades, partes del corazón y del cerebro.',
         lectura: [
             { titulo: 'Tequio por el ajolote', texto: [
                 'El nombre junta dos palabras: ajolote y tequio, el trabajo colectivo que hace la comunidad para el bien común. Aquí el tequio es para conservar ajolotes y su agua.',
-                'Aquí se protege el ajolote nativo de la zona, muy probablemente el ajolote de meseta (Ambystoma velasci), que tiene registros en Hidalgo. Confírmalo con el equipo cuando llegues: es una buena pregunta para tu línea base.',
+                'Aquí se protege el ajolote nativo de la zona: el ajolote de meseta (Ambystoma velasci), que tiene registros en Hidalgo.',
             ] },
             { titulo: 'Un valle con 9,000 años de historia', texto: [
                 'Tulancingo significa "lugar de pequeños tules". En el valle está Huapalcalco, la zona arqueológica más importante de la región según el INAH.',
@@ -352,9 +352,9 @@ export const GUIA: SedeGuia[] = [
             '¿Hay especies introducidas en los ríos o presas de tu región?',
             '¿Qué trabajo colectivo (tequio, faena, mano vuelta) existe en tu comunidad y cómo podría sumarse a un proyecto ambiental?',
         ],
-        fuentes: 'INAH (Huapalcalco); Amphibian Species of the World (Ambystoma velasci); Heredia-Bobadilla y Sunny (2021), Acta Zoológica Mexicana. La especie exacta que protege Ajolotequio (nativa; probablemente A. velasci) está por confirmar con el equipo.',
+        fuentes: 'INAH (Huapalcalco); Amphibian Species of the World (Ambystoma velasci); Heredia-Bobadilla y Sunny (2021), Acta Zoológica Mexicana. Especie que protege Ajolotequio: Ambystoma velasci (confirmado por el equipo).',
         llevar: ['Ropa de trabajo que se pueda ensuciar', 'Lo necesario para acampar', 'Ropa abrigadora para la noche', 'Respeto: observa a los animales sin sacarlos del agua'],
-        ojo: 'El temazcal (20 dic, 18:00) y el campamento de esa noche son opcionales; el temazcal tiene 20 lugares: apártalo en Mi registro o en el Programa. El 21 hay desayuno a las 9:30 y cierre de integración a las 10:30.',
+        ojo: 'El temazcal (20 dic, 18:00) y el campamento de esa noche son opcionales; el temazcal tiene 20 lugares: apártalo en Mi registro o en el Programa. El 21 hay desayuno a las 9:30 y cierre de integración a las 10:30; terminamos a las 12:00 y te guiaremos al transporte público para llegar a la terminal de Tulancingo (revisa tu viaje de regreso).',
         servicios: {},
         trivia: [
             { p: '¿Qué puede regenerar un ajolote?', o: ['Patas, partes del corazón y del cerebro', 'Solo la cola', 'Nada, como nosotros'], dato: 'Por eso el ajolote se estudia en laboratorios de todo el mundo, aunque en vida silvestre está en peligro crítico.' },
@@ -362,7 +362,7 @@ export const GUIA: SedeGuia[] = [
             { p: '¿Qué es un jagüey?', o: ['Un depósito que guarda agua de lluvia', 'Un tipo de árbol', 'Un platillo'], dato: 'Limpiarlo (desazolvarlo) le devuelve capacidad para guardar más agua.' },
             { p: '¿Dónde vive el ajolote mexicano en estado silvestre?', o: ['En los canales de Xochimilco', 'En el mar', 'En ríos de la selva'], dato: 'La contaminación y las especies invasoras son sus principales amenazas.' },
             { p: '¿Qué es el tequio?', o: ['Trabajo colectivo para el bien común', 'Un tipo de ajolote', 'Una fiesta'], dato: 'Ajolotequio junta las palabras ajolote y tequio.' },
-            { p: '¿Qué ajolote tiene registros en Hidalgo?', o: ['El ajolote de meseta', 'El ajolote de Xochimilco', 'Ninguno'], dato: 'Ambystoma velasci se ha registrado incluso cerca de Pachuca.' },
+            { p: '¿Qué ajolote protege Ajolotequio?', o: ['El ajolote de meseta (Ambystoma velasci)', 'El ajolote de Xochimilco (Ambystoma mexicanum)', 'El ajolote de arroyo de montaña'], dato: 'Es nativo del altiplano y tiene registros en Hidalgo, incluso cerca de Pachuca.' },
             { p: '¿Cuál es la zona arqueológica más importante del valle de Tulancingo?', o: ['Huapalcalco', 'Teotihuacan', 'Tajín'], dato: 'Tiene vestigios de hace unos 9,000 años.' },
         ],
     },

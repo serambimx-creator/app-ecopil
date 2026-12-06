@@ -57,7 +57,7 @@ function ProgramaPageContenido() {
     const p = PROGRAMA.find((x) => x.dia === dia)!;
 
     return (
-        <div className="theme-surface min-h-screen bg-[var(--t-bg)] pb-28 pt-4 space-y-5">
+        <div className="theme-surface min-h-screen bg-[var(--t-bg)] pb-28 pt-4 space-y-5 text-[var(--t-text)]">
             {sinConexion && (
                 <p className="flex items-center gap-2 text-xs font-bold text-[var(--t-text-muted)]"><WifiOff size={14} /> Sin señal: mostrando lo último guardado</p>
             )}

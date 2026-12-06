@@ -98,7 +98,7 @@ export default function RegistroPage() {
     const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value });
 
     return (
-        <div className="theme-surface min-h-[80vh] flex flex-col items-center py-8 bg-[var(--t-bg)]">
+        <div className="theme-surface text-[var(--t-text)] min-h-[80vh] flex flex-col items-center py-8 bg-[var(--t-bg)]">
             <div className="w-full max-w-md space-y-6">
                 <div className="text-center animate-in fade-in slide-in-from-bottom-4 duration-700">
                     <Mixtli pose="lupa" height={140} className="mx-auto" priority />
