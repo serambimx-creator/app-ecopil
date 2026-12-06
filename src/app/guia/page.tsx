@@ -171,7 +171,7 @@ function SedeCard({ s, llegar, checks, toggleCheck, resp, responder }: {
                     </Seccion>
                 )}
 
-                <Trivia s={s} resp={resp} responder={responder} />
+                <div id={`reto-${s.slug}`} className="scroll-mt-20"><Trivia s={s} resp={resp} responder={responder} /></div>
             </div>
         </article>
     );
@@ -184,6 +184,15 @@ function GuiaPageContenido() {
     const [checks, setChecks] = useState<string[]>([]);
     const [resp, setResp] = useState<Respondidas>({});
     const [saldo, setSaldo] = useState(0);
+    // Desde "Conoce el territorio": /guia?reto=slug abre el día de esa sede y baja a su reto.
+    useEffect(() => {
+        const slug = new URLSearchParams(window.location.search).get('reto');
+        const sede = GUIA.find((g) => g.slug === slug); if (!sede) return;
+        if (!sede.dias.includes(dia)) setDia(sede.dias[0]);
+        const t = setTimeout(() => document.getElementById(`reto-${sede.slug}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350);
+        return () => clearTimeout(t);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
     const { datos } = usePublico();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- leer localStorage tras hidratar
     useEffect(() => { setChecks(leer(CHECK_KEY, [])); setResp(leer(RESP_KEY, {})); }, []);
