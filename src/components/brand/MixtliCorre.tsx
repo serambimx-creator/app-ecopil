@@ -179,6 +179,7 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
     const [fase, setFase] = useState<Fase>('listo');
     const [pesos, setPesos] = useState(0);
     const [pop, setPop] = useState<{ id: number; delta: number } | null>(null);
+    const [nivelMuerte, setNivelMuerte] = useState(0); // nivel (0-3) donde perdió; se puede seguir desde ahí
     const [metros, setMetros] = useState(0);
     const [q, setQ] = useState(0);
     const [ops, setOps] = useState<{ t: string; ok: boolean }[]>([]);
@@ -291,6 +292,7 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
                     vidas -= 1; inmune = GRACIA_MS; obs = obs.filter((o) => o !== choque);
                     for (let k = 0; k < 6; k++) corazones.push({ x: MX + MW / 2, y: y + MH / 2, vx: (Math.random() - 0.5) * 0.3, vy: -0.1 - Math.random() * 0.15, vida: 1 });
                 } else if (choque) {
+                    setNivelMuerte(Math.min(3, Math.floor(qR.current / 5)));
                     cambiar('fin'); juego.current.terminar();
                     setRecord((r) => { const n = Math.max(r, pes); localStorage.setItem(RECORD_KEY, String(n)); return n; });
                 } else if (jugado >= TRAMO_LIBRE_MS && !preguntasR.current) {
@@ -361,12 +363,20 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
 
     const pesosDelta = (d: number) => (juego.current as unknown as { pesos: (d: number) => void }).pesos(d);
 
-    const empezar = (preguntas = preguntasR.current) => { iniciarPartida(); rondaR.current = elegirRonda(); preguntasR.current = preguntas; setConPreguntas(preguntas); juego.current.reiniciar(); cambiar('nivel'); };
+    // Seguir desde un nivel = partida nueva que arranca en ese nivel con E$ 0 y 0 m: el ranking solo cuenta
+    // lo que se gana en esa partida, así que nadie acumula puntos de intentos anteriores.
+    const empezar = (preguntas = preguntasR.current, desde = 0) => {
+        iniciarPartida(); rondaR.current = elegirRonda(); preguntasR.current = preguntas; setConPreguntas(preguntas);
+        juego.current.reiniciar();
+        if (desde > 0) { qR.current = desde * 5; setQ(qR.current); juego.current.limpiar(); }
+        cambiar('nivel');
+    };
     const tocar = () => {
         const f = faseR.current;
         if (f === 'jugando') juego.current.salto();
         else if (f === 'nivel') cambiar('jugando');
-        else if (f === 'fin' || f === 'gano') empezar();
+        else if (f === 'fin') empezar(preguntasR.current, nivelMuerte);
+        else if (f === 'gano') empezar();
     };
 
     const responder = (ok: boolean) => {
@@ -452,7 +462,14 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
                         <div className="absolute inset-y-0 left-24 right-0 flex flex-col items-center justify-center gap-1 text-center">
                             <p className="font-display text-2xl">Juntaste E$ {pesos}</p>
                             <p className="font-futura text-sm font-extrabold">{puntaje(pesos, aciertosR.current, metros)} puntos</p>
-                            <p className="text-xs opacity-80">Llegaste a {metros} m · toca para intentarlo otra vez</p>
+                            <p className="text-xs opacity-80">Llegaste a {metros} m · toca para seguir desde {NIVELES[nivelMuerte].nombre}</p>
+                            {nivelMuerte > 0 && (
+                                <button type="button" onPointerDown={(e) => { e.stopPropagation(); e.preventDefault(); empezar(preguntasR.current, 0); }}
+                                    className="font-futura rounded-full border-2 border-current px-3 py-1 text-[11px] font-extrabold">
+                                    Empezar desde el Nivel 1
+                                </button>
+                            )}
+                            {nivelMuerte > 0 && <p className="text-[10px] opacity-70">Al seguir desde un nivel empiezas con E$ 0: para el ranking cuenta lo que juntes en esa partida.</p>}
                             <Concurso jugador={jugador} guardado={guardado} />
                         </div>
                     )}
