@@ -129,10 +129,10 @@ const STEPS = [
 ];
 
 const RECOGNITIONS = [
-    'Great Place to Work 2021',
+    'Great Place to Work 2026',
     'Premio Razón de Ser · Fundación Merced (Jóvenes Emprendedores 2020)',
     'Mejor lugar para hacer voluntariado · CEMEFI 2020',
-    'Transparencia nivel óptimo · CEMEFI',
+    'Transparencia nivel óptimo · CEMEFI 2026',
 ];
 
 function ContactCards({ onSwitchView }: { onSwitchView?: (v: ViewType) => void }) {
@@ -169,34 +169,36 @@ const REDES = [
 ];
 
 // Para sumar un aliado: logo en public/logos y una línea aquí.
+// Orden (pedido de Ecopil, 6 dic 2026): primero empresas e instituciones
+// nacionales/internacionales, al final los aliados locales y más pequeños.
 const ALIADOS = [
-    { nombre: 'COESBIOH · Comisión Estatal de Biodiversidad de Hidalgo', logo: '/logos/coesbioh.png', h: 'h-10' },
-    { nombre: 'Cascadas Dos Mundos', logo: '/logos/huetzitli.png', h: 'h-11' },
-    { nombre: 'Invictus · Conciencia, ciencia y corazón', logo: '/logos/invictus.png', h: 'h-11' },
+    { nombre: 'Volkswagen', logo: '/logos/volkswagen.svg', h: 'h-10' },
+    { nombre: 'Nestlé', logo: '/logos/nestle.svg', h: 'h-7' },
+    { nombre: 'Banamex', logo: '/logos/banamex.svg', h: 'h-7' },
+    { nombre: 'Genomma Lab Internacional', logo: '/logos/genomma-lab.webp', h: 'h-11' },
+    { nombre: 'Yves Rocher', logo: '/logos/yves-rocher.svg', h: 'h-7' },
+    { nombre: 'Fundación Merced', logo: '/logos/fundacion-merced.webp', h: 'h-10' },
     { nombre: 'CONANP · Comisión Nacional de Áreas Naturales Protegidas', logo: '/logos/conanp.webp', h: 'h-11' },
     { nombre: 'CONABIO', logo: '/logos/conabio.webp', h: 'h-11' },
+    { nombre: 'Servicio Forestal de EE. UU. (USDA Forest Service)', logo: '/logos/usfs.webp', h: 'h-11' },
     { nombre: 'UICN Comité Mexicano', logo: '/logos/uicn.webp', h: 'h-10' },
     { nombre: 'CEC · Commission on Education and Communication (UICN)', logo: '/logos/cec-uicn.webp', h: 'h-9' },
-    { nombre: 'Servicio Forestal de EE. UU. (USDA Forest Service)', logo: '/logos/usfs.webp', h: 'h-11' },
     { nombre: 'Objetivos de Desarrollo Sostenible', logo: '/logos/ods.webp', h: 'h-8' },
     { nombre: '#NatureForAll', logo: '/logos/nature-for-all.webp', h: 'h-8' },
     { nombre: 'Environment for the Americas', logo: '/logos/environment-americas.webp', h: 'h-9' },
-    { nombre: 'Parque Nacional Tula', logo: '/logos/pn-tula.webp', h: 'h-11' },
-    { nombre: 'Ajolotequio', logo: '/logos/ajolotequio.webp', h: 'h-11' },
     { nombre: 'NaturaLista', logo: '/logos/naturalista.webp', h: 'h-9' },
-    { nombre: 'Plantas Altepetl', logo: '/logos/plantas-altepetl.webp', h: 'h-11' },
+    { nombre: 'Valia Energía', logo: '/logos/valia-energia.webp', h: 'h-8' },
+    { nombre: 'COESBIOH · Comisión Estatal de Biodiversidad de Hidalgo', logo: '/logos/coesbioh.png', h: 'h-10' },
+    { nombre: 'Parque Nacional Tula', logo: '/logos/pn-tula.webp', h: 'h-11' },
     { nombre: 'Water Hackers', logo: '/logos/water-hackers.webp', h: 'h-10' },
     { nombre: 'Watergram', logo: '/logos/watergram.webp', h: 'h-7' },
-    { nombre: 'Valia Energía', logo: '/logos/valia-energia.webp', h: 'h-8' },
     { nombre: 'AC Expertos en Energía', logo: '/logos/ac-energia.webp', h: 'h-10' },
     { nombre: 'Norte 19 · Promotora de Hoteles', logo: '/logos/norte19.webp', h: 'h-8' },
     { nombre: 'PAU', logo: '/logos/pau.webp', h: 'h-9' },
-    { nombre: 'Volkswagen', logo: '/logos/volkswagen.svg', h: 'h-10' },
-    { nombre: 'Fundación Merced', logo: '/logos/fundacion-merced.webp', h: 'h-10' },
-    { nombre: 'Banamex', logo: '/logos/banamex.svg', h: 'h-7' },
-    { nombre: 'Nestlé', logo: '/logos/nestle.svg', h: 'h-7' },
-    { nombre: 'Yves Rocher', logo: '/logos/yves-rocher.svg', h: 'h-7' },
-    { nombre: 'Genomma Lab Internacional', logo: '/logos/genomma-lab.webp', h: 'h-11' },
+    { nombre: 'Plantas Altepetl', logo: '/logos/plantas-altepetl.webp', h: 'h-11' },
+    { nombre: 'Invictus · Conciencia, ciencia y corazón', logo: '/logos/invictus.png', h: 'h-11' },
+    { nombre: 'Cascadas Dos Mundos', logo: '/logos/huetzitli.png', h: 'h-11' },
+    { nombre: 'Ajolotequio', logo: '/logos/ajolotequio.webp', h: 'h-11' },
 ];
 
 const INFO_PRACTICA = [
@@ -460,7 +462,7 @@ export default function LandingPage() {
                     {/* Stats */}
                     <div className="grid grid-cols-3 gap-3">
                         {[
-                            { big: '12+', small: 'años' },
+                            { big: '15', small: 'años' },
                             { big: '22', small: 'ciudades' },
                             { big: '7', small: 'encuentros' },
                         ].map((s) => (
@@ -475,7 +477,7 @@ export default function LandingPage() {
                     <section className="space-y-4">
                         <h2 className="font-display text-2xl font-semibold">¿Qué es Ecopil?</h2>
                         <p className="text-sm text-[var(--t-text-secondary)] leading-relaxed">
-                            Asociación Civil mexicana que conecta comunidades, gobierno, academia y sector privado para restaurar ecosistemas y formar líderes ambientales a nivel nacional, desde 2012.
+                            Asociación Civil mexicana que conecta comunidades, gobierno, academia y sector privado para restaurar ecosistemas y formar líderes ambientales a nivel nacional, desde 2011.
                         </p>
                         <div className="flex flex-wrap gap-2">
                             {['Soluciones basadas en el Ecosistema', 'STEAM', 'Acción Climática', 'ODS 2030'].map((tag) => (
