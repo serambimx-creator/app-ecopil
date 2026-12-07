@@ -132,7 +132,7 @@ const RECOGNITIONS = [
     'Great Place to Work 2021 y 2026',
     'Premio Razón de Ser · Fundación Merced (Jóvenes Emprendedores 2020)',
     'Mejor lugar para hacer voluntariado · CEMEFI 2020',
-    'Transparencia nivel óptimo · CEMEFI 2026',
+    'Institucionalidad y Transparencia nivel óptimo · CEMEFI 2026',
 ];
 
 function ContactCards({ onSwitchView }: { onSwitchView?: (v: ViewType) => void }) {
