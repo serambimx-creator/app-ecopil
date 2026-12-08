@@ -321,7 +321,9 @@ export const GUIA: SedeGuia[] = [
         biologia: 'El ajolote es un anfibio que conserva su forma de larva toda la vida y puede regenerar extremidades, partes del corazón y del cerebro.',
         lectura: [
             { titulo: 'Tequio por el ajolote', texto: [
-                'El nombre junta dos palabras: ajolote y tequio, el trabajo colectivo que hace la comunidad para el bien común. Aquí el tequio es para conservar ajolotes y su agua.',
+                'Ajolotequio es el trabajo colectivo de aprender con el ajolote para restaurar el territorio. El nombre junta dos palabras: ajolote y tequio, el trabajo que hace la comunidad para el bien común.',
+                'Ajolotequio propone que la restauración comienza cuando dejamos de preguntarnos cómo transformar el territorio para nuestras necesidades y empezamos a preguntarnos qué nos enseña el territorio, a través de las especies que evolucionaron en él, sobre cómo habitarlo y producir con él.',
+                'Por eso entiende la restauración como un ejercicio de contemplación e integración: contemplar para reconocer las relaciones que sostienen la vida, e integrar para volver a formar parte de ellas.',
                 'Aquí se protege el ajolote nativo de la zona: el ajolote de meseta (Ambystoma velasci), que tiene registros en Hidalgo.',
             ] },
             { titulo: 'Un valle con 9,000 años de historia', texto: [
