@@ -24,6 +24,22 @@ const inputCls = "w-full rounded-2xl py-3.5 pl-11 pr-4 bg-[var(--t-surface-2)] b
 const labelCls = "block text-xs font-extrabold uppercase tracking-wider mb-2 pl-4 text-[var(--t-text-faint)]";
 const btnCls = "font-futura sticker w-full bg-brand-green text-ink font-extrabold py-4 rounded-full flex items-center justify-center gap-2 transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:opacity-50 disabled:cursor-not-allowed";
 
+// Deja solo los 10 dígitos de un número de México: quita espacios, guiones, paréntesis, +52, 521, 044/045 o 01.
+function normalizarTel(v: string): string {
+    const d = v.replace(/\D/g, '');
+    if (d.length === 13 && d.startsWith('521')) return d.slice(3);
+    if (d.length === 12 && d.startsWith('52')) return d.slice(2);
+    if (d.length === 13 && (d.startsWith('044') || d.startsWith('045'))) return d.slice(3);
+    if (d.length === 12 && d.startsWith('01')) return d.slice(2);
+    return d;
+}
+
+function revisarTel(etiqueta: string, v: string): string | null {
+    const d = normalizarTel(v);
+    if (d.length === 10) return null;
+    return `${etiqueta}: escribiste ${d.length} dígito${d.length === 1 ? '' : 's'} y deben ser 10 (lada + número, sin +52).`;
+}
+
 function Campo({ label, icon: Icon, children }: { label: string; icon: typeof Mail; children: React.ReactNode }) {
     return (
         <div>
@@ -47,6 +63,7 @@ export default function RegistroPage() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const fileRef = useRef<HTMLInputElement>(null);
+    useEffect(() => { if (error) window.scrollTo({ top: 0, behavior: 'smooth' }); }, [error]);
 
     useEffect(() => {
         ecopil.rpc('encuentro_nodos').then(({ data }) => setNodos((data as Nodo[]) ?? []));
@@ -67,6 +84,8 @@ export default function RegistroPage() {
         if (!foto) return setError('Agrega una foto de perfil: el staff la usa para reconocerte.');
         if (!form.nodo_id) return setError('Elige tu nodo.');
         if (!extrasCompletos(extras)) return setError('Responde sí o no a cada actividad extra.');
+        const errTel = revisarTel('Tu celular', form.telefono) ?? revisarTel('Teléfono de emergencia', form.emergencia_telefono);
+        if (errTel) return setError(errTel);
         setLoading(true);
         setError('');
         try {
@@ -78,12 +97,12 @@ export default function RegistroPage() {
             const { data: token, error } = await ecopil.rpc('encuentro_registrar', {
                 p_nombre: form.nombre,
                 p_email: form.email,
-                p_telefono: form.telefono,
+                p_telefono: normalizarTel(form.telefono),
                 p_nodo_id: form.nodo_id,
                 p_ciudad: form.ciudad,
                 p_foto_url: url,
                 p_emergencia_nombre: form.emergencia_nombre,
-                p_emergencia_telefono: form.emergencia_telefono,
+                p_emergencia_telefono: normalizarTel(form.emergencia_telefono),
             });
             if (error) throw error;
             try { localStorage.setItem(TOKEN_KEY, token as string); } catch { /* sin storage */ }
@@ -155,7 +174,7 @@ export default function RegistroPage() {
                             <input required value={form.emergencia_nombre} onChange={set('emergencia_nombre')} className={inputCls} />
                         </Campo>
                         <Campo label="Teléfono" icon={Phone}>
-                            <input required type="tel" value={form.emergencia_telefono} onChange={set('emergencia_telefono')} className={inputCls} />
+                            <input required type="tel" value={form.emergencia_telefono} onChange={set('emergencia_telefono')} className={inputCls} placeholder="10 dígitos" />
                         </Campo>
                     </div>
 
