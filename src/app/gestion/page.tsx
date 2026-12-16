@@ -145,7 +145,7 @@ export default function GestionPage() {
             {tab === 'reporte' && <Reporte d={d} token={g.token} />}
             {tab === 'juego' && <RankingJuego token={g.token} />}
             {tab === 'equipo' && <Equipo gestores={d.gestores} rpc={g.rpc} />}
-            {tab === 'perfil' && <MiPerfil nombre={d.yo.nombre} telefono={miTel} rpc={g.rpc} />}
+            {tab === 'perfil' && <MiPerfil nombre={d.yo.nombre} telefono={miTel} rpc={g.rpc} misActs={acts.filter((a) => a.responsables.some((r) => r.gestor_id === d.yo.id))} yoId={d.yo.id} abrir={setEditando} />}
 
             {editando && <EditorActividad key={editando} actividad={editAct} onClose={() => setEditando(null)} guardar={g.guardarFila} borrar={g.borrarFila} datos={d} rpc={g.rpc} />}
         </div>
@@ -398,7 +398,10 @@ function Equipo({ gestores, rpc }: { gestores: { id: string; nombre: string; tel
     );
 }
 
-function MiPerfil({ nombre, telefono, rpc }: { nombre: string; telefono: string; rpc: (fn: string, a: Record<string, unknown>) => Promise<unknown> }) {
+function MiPerfil({ nombre, telefono, rpc, misActs, yoId, abrir }: {
+    nombre: string; telefono: string; rpc: (fn: string, a: Record<string, unknown>) => Promise<unknown>;
+    misActs: ActividadGestion[]; yoId: string; abrir: (id: string) => void;
+}) {
     const [tel, setTel] = useState(telefono);
     const [msg, setMsg] = useState('');
     return (
@@ -414,6 +417,20 @@ function MiPerfil({ nombre, telefono, rpc }: { nombre: string; telefono: string;
                 <button className="font-futura sticker w-full bg-brand-green text-ink font-extrabold py-2.5 rounded-full">Guardar</button>
                 {msg && <p className="text-xs font-bold text-ecopil-sun">{msg}</p>}
             </form>
+            <div className="space-y-2">
+                <p className="text-[10px] font-extrabold uppercase tracking-wider text-gray-500">Mis actividades ({misActs.length})</p>
+                {misActs.length === 0 && <p className="text-sm text-gray-500">Aún no tienes actividades asignadas.</p>}
+                {misActs.map((a) => {
+                    const mio = a.responsables.find((r) => r.gestor_id === yoId);
+                    return (
+                        <button key={a.id} onClick={() => abrir(a.id)} className="w-full text-left rounded-2xl bg-gray-900 border-2 border-gray-800 p-3">
+                            <p className="text-xs text-gray-500">{diaCorto(a.dia)}{a.inicio ? ` · ${a.inicio.slice(0, 5)}` : ''}{a.sede ? ` · ${SEDES[a.sede] ?? a.sede}` : ''}</p>
+                            <p className="font-bold text-white">{a.titulo}</p>
+                            {mio?.material && <p className="text-xs text-gray-400">Material: {mio.material}{mio.material_listo ? ' ✓' : ''}</p>}
+                        </button>
+                    );
+                })}
+            </div>
         </section>
     );
 }

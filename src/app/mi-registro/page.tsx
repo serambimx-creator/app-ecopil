@@ -3,6 +3,7 @@
 import Temazcal from '@/components/encuentro/Temazcal';
 import CartaCompromiso from '@/components/encuentro/CartaCompromiso';
 import TarjetaExtras from '@/components/encuentro/Extras';
+import MisTareas from '@/components/encuentro/MisTareas';
 import { Suspense, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import Link from 'next/link';
@@ -140,6 +141,7 @@ function MiRegistroContenido() {
                     Recibimos tu registro. El staff de Pachuca–Tulancingo lo valida en cuanto aceptes tu carta compromiso; aquí verás cuando quede aprobado.
                 </div>
             )}
+            {aprobado && token && <MisTareas token={token} />}
             {registro.estado !== 'rechazado' && token && <CartaCompromiso token={token} nombre={registro.nombre} />}
             {registro.estado !== 'rechazado' && token && <TarjetaExtras token={token} aprobado={aprobado} />}
             {registro.estado === 'rechazado' && (

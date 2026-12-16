@@ -30,6 +30,8 @@ export interface Responsable {
     material_listo: boolean;
     equipo: string | null;
     orden: number;
+    gestor_id: string | null;
+    registro_id: string | null;
 }
 
 export interface ActividadGestion extends Actividad {

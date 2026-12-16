@@ -24,12 +24,31 @@ export default function EditorActividad({ actividad, onClose, guardar, borrar, d
 }) {
     const nueva = !actividad?.id;
     const [f, setF] = useState<Partial<ActividadGestion>>(actividad ?? { dia: DIAS[1], tipo: 'actividad', publica: true, estado: 'pendiente' });
-    const [nuevoResp, setNuevoResp] = useState({ persona: '', material: '' });
+    const [nuevoResp, setNuevoResp] = useState({ quien: '', otro: '', material: '' });
     const [ocupado, setOcupado] = useState(false);
     const [error, setError] = useState('');
 
     if (!actividad) return null;
     const set = (k: keyof ActividadGestion, v: unknown) => setF({ ...f, [k]: v });
+
+    // Catálogo: staff (gestores) y agentes aprobados. Valor "g:<id>", "r:<id>" u "otro".
+    const staff = datos.gestores;
+    const agentes = datos.registros.filter((r) => r.estado === 'aprobado').sort((a, b) => a.nombre.localeCompare(b.nombre));
+    const respPendiente = () => {
+        const q = nuevoResp.quien;
+        if (!q) return null;
+        if (q === 'otro') return nuevoResp.otro.trim() ? { persona: nuevoResp.otro.trim(), gestor_id: null, registro_id: null } : null;
+        const [t, id] = q.split(':');
+        const nombre = t === 'g' ? staff.find((x) => x.id === id)?.nombre : agentes.find((x) => x.id === id)?.nombre;
+        if (!nombre) return null;
+        return { persona: nombre, gestor_id: t === 'g' ? id : null, registro_id: t === 'r' ? id : null };
+    };
+    const agregarResp = async (actividadId: string, orden: number) => {
+        const p = respPendiente();
+        if (!p) return;
+        await guardar('actividad_responsables', { actividad_id: actividadId, ...p, material: nuevoResp.material || null, orden });
+        setNuevoResp({ quien: '', otro: '', material: '' });
+    };
 
     const run = async (fn: () => Promise<unknown>) => {
         setOcupado(true); setError('');
@@ -41,10 +60,12 @@ export default function EditorActividad({ actividad, onClose, guardar, borrar, d
         const { responsables: _r, actualizado_por_nombre: _a, updated_at: _u, ...fila } = f;
         void _r; void _a; void _u;
         const res = await guardar('actividades', { ...fila, inicio: fila.inicio || null, fin: fila.fin || null }) as { id: string };
+        await agregarResp(res.id, responsables.length); // si dejaron un responsable elegido sin pulsar +
         if (nueva) setF({ ...f, id: res.id, responsables: [] }); else onClose();
     });
 
-    const responsables = actividad.responsables ?? f.responsables ?? [];
+    // Siempre de los datos recién cargados (también en una actividad recién creada).
+    const responsables = datos.actividades.find((a) => a.id === f.id)?.responsables ?? actividad.responsables ?? [];
 
     return (
         <div data-theme="dark" className="fixed inset-0 z-[60] bg-black/70 flex items-end sm:items-center justify-center" onClick={onClose}>
@@ -118,19 +139,34 @@ export default function EditorActividad({ actividad, onClose, guardar, borrar, d
                                     {r.material_listo && <Check size={12} />}
                                 </button>
                                 <div className="flex-1 min-w-0">
-                                    <p className="text-sm font-bold text-white">{r.persona}{r.detalle ? ` · ${r.detalle}` : ''}</p>
+                                    <p className="text-sm font-bold text-white">{r.persona}{r.detalle ? ` · ${r.detalle}` : ''}
+                                        <span className="ml-1.5 text-[10px] font-extrabold uppercase text-gray-500">{r.gestor_id ? 'staff' : r.registro_id ? 'agente' : 'sin vincular'}</span></p>
                                     {r.material && <p className="text-xs text-gray-400">{r.material}</p>}
                                     {r.equipo && <p className="text-xs text-gray-500">Equipo: {r.equipo}</p>}
                                 </div>
                                 <button onClick={() => run(() => borrar('actividad_responsables', r.id))} className="text-gray-600"><X size={14} /></button>
                             </div>
                         ))}
-                        <div className="flex gap-2">
-                            <input className={inp} placeholder="Responsable" value={nuevoResp.persona} onChange={(e) => setNuevoResp({ ...nuevoResp, persona: e.target.value })} />
-                            <input className={inp} placeholder="Material" value={nuevoResp.material} onChange={(e) => setNuevoResp({ ...nuevoResp, material: e.target.value })} />
-                            <button disabled={!nuevoResp.persona || ocupado}
-                                onClick={() => run(async () => { await guardar('actividad_responsables', { actividad_id: f.id, persona: nuevoResp.persona, material: nuevoResp.material, orden: responsables.length }); setNuevoResp({ persona: '', material: '' }); })}
-                                className="shrink-0 rounded-xl bg-brand-green px-3 text-ink disabled:opacity-40"><Plus size={16} /></button>
+                        <div className="space-y-2">
+                            <select className={inp} value={nuevoResp.quien} onChange={(e) => setNuevoResp({ ...nuevoResp, quien: e.target.value })}>
+                                <option value="">Agregar responsable…</option>
+                                <optgroup label="Staff (Pachuca–Tulancingo)">
+                                    {staff.map((x) => <option key={x.id} value={`g:${x.id}`}>{x.nombre}</option>)}
+                                </optgroup>
+                                <optgroup label="Agentes registrados">
+                                    {agentes.map((x) => <option key={x.id} value={`r:${x.id}`}>{x.nombre} · {x.nodo}</option>)}
+                                </optgroup>
+                                <option value="otro">Otro (escribir nombre)…</option>
+                            </select>
+                            {nuevoResp.quien === 'otro' && (
+                                <input className={inp} placeholder="Nombre o equipo" value={nuevoResp.otro} onChange={(e) => setNuevoResp({ ...nuevoResp, otro: e.target.value })} />
+                            )}
+                            <div className="flex gap-2">
+                                <input className={inp} placeholder="Material (opcional)" value={nuevoResp.material} onChange={(e) => setNuevoResp({ ...nuevoResp, material: e.target.value })} />
+                                <button disabled={!respPendiente() || ocupado}
+                                    onClick={() => run(() => agregarResp(f.id!, responsables.length))}
+                                    className="shrink-0 rounded-xl bg-brand-green px-3 text-ink disabled:opacity-40 flex items-center gap-1 text-sm font-extrabold"><Plus size={16} /> Agregar</button>
+                            </div>
                         </div>
                     </div>
                 )}
