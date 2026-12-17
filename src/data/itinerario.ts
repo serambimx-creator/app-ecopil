@@ -52,7 +52,7 @@ export const ITINERARIO: BloqueDia[] = [
     actividades: [
       { hora: '06:00–07:00', titulo: 'Desayuno en 2 equipos', detalle: 'Grupo B 6:00–6:30 · Grupo A 6:30–7:00 · Hotel Tula' },
       { hora: '07:00–08:15', titulo: 'Traslado a Villa de Tezontepec', detalle: 'En el camino: capacitación del kit de bombas de semillas', esTraslado: true },
-      { hora: '08:20–09:20', titulo: 'Mantenimiento de la reforestación', detalle: 'Riego de arbolado y cajeteo · Marcos y Mahely, con Dirección de Ecología (Citlaly)' },
+      { hora: '08:20–09:20', titulo: 'Mantenimiento de la reforestación', detalle: 'Junto a la Escuela Primaria 5 de Febrero, La Cantera (Villa de Tezontepec) · Riego de arbolado y cajeteo · Marcos y Mahely, con Dirección de Ecología (Citlaly)' },
       { hora: '09:20–09:50', titulo: 'Traslado al centro de Villa de Tezontepec', esTraslado: true },
       { hora: '10:00–13:15', titulo: 'Feria ambiental en el centro', detalle: '5 talleres · Karla, Alexia y Luis' },
       { hora: '13:15–13:45', titulo: 'Limpieza del sitio y caminata al autobús', detalle: 'Mahely y Wendy' },
