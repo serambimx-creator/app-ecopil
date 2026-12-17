@@ -108,16 +108,45 @@ export interface DatosGestion {
     generado: string;
 }
 
-// Indicadores que se capturan por actividad. "otro" deja escribir el nombre.
-export const INDICADORES: { clave: string; nombre: string; unidad: string }[] = [
-    { clave: 'arboles_plantados', nombre: 'Árboles plantados', unidad: 'piezas' },
-    { clave: 'magueyes_plantados', nombre: 'Magueyes plantados', unidad: 'piezas' },
-    { clave: 'superficie_intervenida', nombre: 'Superficie intervenida', unidad: 'm²' },
-    { clave: 'residuos_recolectados', nombre: 'Residuos recolectados', unidad: 'kg' },
-    { clave: 'participantes_comunidad', nombre: 'Personas de la comunidad', unidad: 'personas' },
-    { clave: 'comidas_servidas', nombre: 'Comidas servidas', unidad: 'raciones' },
-    { clave: 'otro', nombre: 'Otro', unidad: '' },
+// Indicadores que se capturan por actividad o para todo el Encuentro, agrupados como
+// los reporta Ecopil (mismos conceptos que ecopil-jornadas: personas por sexo/edad,
+// plantas, residuos por kg, talleres/kits). "otro" deja escribir el nombre.
+// Las claves viejas no cambian para no perder lo ya capturado.
+export const CATEGORIAS_IND: Record<string, string> = {
+    personas: 'Personas beneficiadas',
+    ambiental: 'Impacto ambiental',
+    formacion: 'Formación y educación ambiental',
+    vinculacion: 'Vinculación y alianzas',
+    logistica: 'Logística',
+    otro: 'Otros',
+};
+export const INDICADORES: { clave: string; nombre: string; unidad: string; cat: keyof typeof CATEGORIAS_IND }[] = [
+    { clave: 'participantes_comunidad', nombre: 'Personas de la comunidad (total)', unidad: 'personas', cat: 'personas' },
+    { clave: 'comunidad_mujeres', nombre: 'Mujeres de la comunidad', unidad: 'personas', cat: 'personas' },
+    { clave: 'comunidad_hombres', nombre: 'Hombres de la comunidad', unidad: 'personas', cat: 'personas' },
+    { clave: 'comunidad_ninas', nombre: 'Niñas', unidad: 'personas', cat: 'personas' },
+    { clave: 'comunidad_ninos', nombre: 'Niños', unidad: 'personas', cat: 'personas' },
+    { clave: 'arboles_plantados', nombre: 'Árboles plantados', unidad: 'piezas', cat: 'ambiental' },
+    { clave: 'magueyes_plantados', nombre: 'Magueyes plantados', unidad: 'piezas', cat: 'ambiental' },
+    { clave: 'otras_plantas', nombre: 'Otras plantas sembradas', unidad: 'piezas', cat: 'ambiental' },
+    { clave: 'superficie_intervenida', nombre: 'Superficie intervenida', unidad: 'm²', cat: 'ambiental' },
+    { clave: 'residuos_recolectados', nombre: 'Residuos recolectados', unidad: 'kg', cat: 'ambiental' },
+    { clave: 'residuos_valorizados', nombre: 'Residuos enviados a reciclaje', unidad: 'kg', cat: 'ambiental' },
+    { clave: 'exoticas_retiradas', nombre: 'Especies exóticas retiradas', unidad: 'kg', cat: 'ambiental' },
+    { clave: 'especies_registradas', nombre: 'Especies registradas (pajareada/monitoreo)', unidad: 'especies', cat: 'ambiental' },
+    { clave: 'talleres_impartidos', nombre: 'Talleres impartidos', unidad: 'talleres', cat: 'formacion' },
+    { clave: 'horas_capacitacion', nombre: 'Horas de capacitación', unidad: 'horas', cat: 'formacion' },
+    { clave: 'kits_entregados', nombre: 'Kits o materiales entregados', unidad: 'piezas', cat: 'formacion' },
+    { clave: 'organizaciones_aliadas', nombre: 'Organizaciones y empresas aliadas', unidad: 'organizaciones', cat: 'vinculacion' },
+    { clave: 'instituciones_gobierno', nombre: 'Instituciones de gobierno participantes', unidad: 'instituciones', cat: 'vinculacion' },
+    { clave: 'comunidades_atendidas', nombre: 'Comunidades o ejidos atendidos', unidad: 'comunidades', cat: 'vinculacion' },
+    { clave: 'menciones_medios', nombre: 'Menciones en medios y redes', unidad: 'publicaciones', cat: 'vinculacion' },
+    { clave: 'comidas_servidas', nombre: 'Comidas servidas', unidad: 'raciones', cat: 'logistica' },
+    { clave: 'otro', nombre: 'Otro', unidad: '', cat: 'otro' },
 ];
+export const catIndicador = (clave: string) => INDICADORES.find((x) => x.clave === clave)?.cat ?? 'otro';
+// Edición del Encuentro, para apilar los reportes de cada año.
+export const EDICION = { numero: 7, nombre: '7º Encuentro Nacional de Innovación Social y Liderazgo Ambiental', anio: 2026 };
 // Los "otros" se guardan como clave 'otro:<nombre>'
 export const nombreIndicador = (clave: string) =>
     clave.startsWith('otro:') ? clave.slice(5) : (INDICADORES.find((x) => x.clave === clave)?.nombre ?? clave);

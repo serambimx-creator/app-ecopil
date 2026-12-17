@@ -142,7 +142,7 @@ export default function GestionPage() {
             {tab === 'bitacora' && <Bitacora entradas={d.bitacora} actividades={acts} avisos={d.avisos} guardar={g.guardarFila} borrar={g.borrarFila} />}
             {tab === 'registros' && <TemazcalLista token={g.token} />}
             {tab === 'registros' && <Registros datos={d} rpc={g.rpc} token={g.token} escaneado={escaneado} limpiar={() => setEscaneado(null)} />}
-            {tab === 'reporte' && <Reporte d={d} token={g.token} />}
+            {tab === 'reporte' && <Reporte d={d} token={g.token} guardar={g.guardarFila} borrar={g.borrarFila} />}
             {tab === 'juego' && <RankingJuego token={g.token} />}
             {tab === 'equipo' && <Equipo gestores={d.gestores} rpc={g.rpc} />}
             {tab === 'perfil' && <MiPerfil nombre={d.yo.nombre} telefono={miTel} rpc={g.rpc} misActs={acts.filter((a) => a.responsables.some((r) => r.gestor_id === d.yo.id))} yoId={d.yo.id} abrir={setEditando} />}

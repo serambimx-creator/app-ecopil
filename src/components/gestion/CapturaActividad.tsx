@@ -7,7 +7,7 @@ import { clsx } from 'clsx';
 import { Check, Plus, X, Camera, Loader2, Users, Search } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { comprimirFoto, FOTO_EVIDENCIA } from '@/lib/comprimir';
-import { INDICADORES, nombreIndicador, type DatosGestion, type ActividadGestion } from '@/lib/encuentro';
+import { INDICADORES, CATEGORIAS_IND, nombreIndicador, type DatosGestion, type ActividadGestion } from '@/lib/encuentro';
 
 type Rpc = (fn: string, a: Record<string, unknown>) => Promise<unknown>;
 type Guardar = (tabla: string, fila: Record<string, unknown>) => Promise<unknown>;
@@ -92,7 +92,11 @@ export default function CapturaActividad({ act, datos, rpc, guardar, borrar }: {
                 ))}
                 <div className="grid grid-cols-[1fr_90px_auto] gap-2">
                     <select className={inp} value={ind.clave} onChange={(e) => setInd({ ...ind, clave: e.target.value })}>
-                        {INDICADORES.map((x) => <option key={x.clave} value={x.clave}>{x.nombre}</option>)}
+                        {Object.entries(CATEGORIAS_IND).map(([c, n]) => (
+                            <optgroup key={c} label={n}>
+                                {INDICADORES.filter((x) => x.cat === c).map((x) => <option key={x.clave} value={x.clave}>{x.nombre}</option>)}
+                            </optgroup>
+                        ))}
                     </select>
                     <input type="number" inputMode="decimal" className={inp} placeholder={preset.unidad || 'Cant.'} value={ind.valor} onChange={(e) => setInd({ ...ind, valor: e.target.value })} />
                     <button disabled={!ind.valor || ocupado || (ind.clave === 'otro' && !ind.otro)}
