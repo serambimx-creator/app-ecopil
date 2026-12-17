@@ -356,6 +356,7 @@ function Registros({ datos, rpc, token, escaneado, limpiar }: {
                                 <span key={k} className="rounded-full bg-gray-700 px-2 text-[10px] font-extrabold text-gray-200">{k === 'temazcal' ? 'Temazcal' : k === 'acampada' ? 'Acampa' : 'Pajareada'}</span>
                             ))}
                             {cartas?.[r.id]?.folio && !cartas[r.id].acepta_imagen && <span className="rounded-full bg-ecopil-sun px-2 text-[10px] font-extrabold text-ink">No fotos</span>}
+                            {cartas?.[r.id]?.marcas && <span className="rounded-full bg-brand-green/20 px-2 text-[10px] font-extrabold text-brand-green">Fotos con marcas</span>}
                         </div>
                     </div>
                     <div className="flex gap-2">
