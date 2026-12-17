@@ -98,6 +98,53 @@ function FichaMedica({ token }: { token: string }) {
     );
 }
 
+interface Adenda { texto: string; hash: string; firmante: string; es_menor: boolean; carta_folio: number; adenda: { folio: number; fecha_texto: string; texto: string } | null }
+
+// Adenda opcional para quienes aceptaron la carta v1: uso de imagen junto a marcas de aliados y patrocinadores.
+function AdendaImagen({ token }: { token: string }) {
+    const [a, setA] = useState<Adenda | null>(null);
+    const [abierta, setAbierta] = useState(false);
+    const [nombre, setNombre] = useState('');
+    const [ok, setOk] = useState(false);
+    const [ocupado, setOcupado] = useState(false);
+    const [error, setError] = useState('');
+
+    useEffect(() => {
+        ecopil.rpc('encuentro_adenda_imagen', { p_token: token }).then(({ data, error }) => setA(error ? null : (data as Adenda | null)));
+    }, [token]);
+
+    if (!a) return null;
+    if (a.adenda) return <p className="text-xs text-[var(--t-text-muted)]">Adenda de imagen con marcas aceptada · folio {a.adenda.folio} · {a.adenda.fecha_texto}</p>;
+
+    const texto = a.texto.replaceAll('{{NOMBRE}}', a.firmante).replaceAll('{{FOLIO}}', String(a.carta_folio)).replaceAll('{{FECHA}}', '[fecha y hora del servidor al aceptar]');
+    return (
+        <div className="rounded-2xl border-2 border-[var(--t-border)] p-3 space-y-2">
+            <p className="text-sm font-bold">Nuevo: uso de imagen con marcas de patrocinadores <span className="font-normal text-[var(--t-text-muted)]">(opcional)</span></p>
+            <p className="text-xs text-[var(--t-text-muted)]">Permite que los aliados y patrocinadores publiquen fotos y videos del Encuentro junto a sus logos, sin pago ni regalías. Si no la aceptas, tu carta sigue igual.</p>
+            {!abierta ? (
+                <button onClick={() => setAbierta(true)} className="font-futura w-full rounded-full border-2 border-[var(--t-border)] py-2 text-sm font-bold">Leer la adenda</button>
+            ) : (
+                <form className="space-y-2" onSubmit={async (e) => {
+                    e.preventDefault(); setOcupado(true); setError('');
+                    const { data, error } = await ecopil.rpc('encuentro_firmar_adenda_imagen', { p_token: token, p_hash: a.hash, p_nombre: nombre });
+                    setOcupado(false);
+                    if (error) setError(error.message); else setA(data as Adenda);
+                }}>
+                    <div className="max-h-64 overflow-y-auto whitespace-pre-line rounded-xl bg-[var(--t-bg)] p-3 text-xs leading-relaxed">{texto}</div>
+                    <label className="flex gap-2 text-sm"><input type="checkbox" className={caja} checked={ok} onChange={(e) => setOk(e.target.checked)} />
+                        Leí la adenda y autorizo el uso de mi imagen y voz en esos términos.</label>
+                    <input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder={a.es_menor ? 'Nombre completo de tu madre, padre o tutor' : 'Tu nombre completo'}
+                        className={inp} />
+                    {error && <p className="text-xs font-bold text-status-red">{error}</p>}
+                    <button disabled={!ok || nombre.trim().length < 5 || ocupado} className="font-futura flex w-full items-center justify-center gap-2 rounded-full bg-brand-green py-2.5 text-sm font-extrabold text-ink disabled:opacity-50">
+                        {ocupado ? <Loader2 size={16} className="animate-spin" /> : <FileSignature size={16} />} Aceptar adenda
+                    </button>
+                </form>
+            )}
+        </div>
+    );
+}
+
 export default function CartaCompromiso({ token, nombre, onFirmada }: { token: string; nombre: string; onFirmada?: () => void }) {
     const [comprobante, setComprobante] = useState<Comprobante | null | undefined>(undefined);
     const [carta, setCarta] = useState<Carta | null>(null);
@@ -135,6 +182,7 @@ export default function CartaCompromiso({ token, nombre, onFirmada }: { token: s
                 <button onClick={bajar} disabled={bajando} className="font-futura flex w-full items-center justify-center gap-2 rounded-full border-2 border-[var(--t-border)] py-2.5 text-sm font-bold">
                     {bajando ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />} Descargar comprobante (PDF)
                 </button>
+                <AdendaImagen token={token} />
                 <FichaMedica token={token} />
             </div>
         );

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './supabase';
 
 export type InfoRegistro = {
-    folio: number | null; es_menor: boolean | null; acepta_imagen: boolean | null;
+    folio: number | null; es_menor: boolean | null; acepta_imagen: boolean | null; marcas?: boolean | null;
     ficha: Record<string, string | null> | null;
     extras: { temazcal: boolean; acampada: boolean; pajareada: boolean } | null;
 };
