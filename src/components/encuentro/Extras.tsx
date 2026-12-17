@@ -7,7 +7,7 @@ import { Loader2, Tent } from 'lucide-react';
 import { ecopil } from '@/lib/ecopil';
 
 export const EXTRAS = [
-    { k: 'temazcal', t: 'Temazcal', d: '20 dic, 18:00 · cupo de 20 lugares' },
+    { k: 'temazcal', t: 'Temazcal', d: '20 dic, desde las 18:30 · cupo de 20 lugares' },
     { k: 'acampada', t: 'Acampada en Ajolotequio', d: 'Noche del 20 dic' },
     { k: 'pajareada', t: 'Pajareada', d: '21 dic, 7:00 (para quien acampa)' },
 ] as const;
