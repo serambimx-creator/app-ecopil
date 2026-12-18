@@ -5,8 +5,7 @@
 import { useMemo, useState } from 'react';
 import { clsx } from 'clsx';
 import { Check, Plus, X, Camera, Loader2, Users, Search } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
-import { comprimirFoto, FOTO_EVIDENCIA } from '@/lib/comprimir';
+import { subirEvidencia } from './FotosPanel';
 import { INDICADORES, CATEGORIAS_IND, nombreIndicador, type DatosGestion, type ActividadGestion } from '@/lib/encuentro';
 
 type Rpc = (fn: string, a: Record<string, unknown>) => Promise<unknown>;
@@ -38,13 +37,8 @@ export default function CapturaActividad({ act, datos, rpc, guardar, borrar }: {
         setOcupado(false);
     };
 
-    const subirFoto = (original: File) => run(async () => {
-        const file = await comprimirFoto(original, FOTO_EVIDENCIA); // ~1600 px, unos 300 KB
-        const ruta = `evidencias/${crypto.randomUUID()}.${file.type === 'image/jpeg' ? 'jpg' : file.name.split('.').pop() || 'jpg'}`;
-        const { error: e } = await supabase.storage.from('encuentro-fotos').upload(ruta, file, { contentType: file.type });
-        if (e) throw new Error(e.message);
-        const url = supabase.storage.from('encuentro-fotos').getPublicUrl(ruta).data.publicUrl;
-        await guardar('evidencias', { actividad_id: act.id, foto_url: url });
+    const subirFotos = (files: File[]) => run(async () => {
+        for (const f of files) await subirEvidencia(f, act.id, null, guardar);
     });
 
     return (
@@ -122,7 +116,7 @@ export default function CapturaActividad({ act, datos, rpc, guardar, borrar }: {
                     ))}
                     <label className="flex aspect-square cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-gray-700 text-gray-500">
                         {ocupado ? <Loader2 size={18} className="animate-spin" /> : <Camera size={18} />}
-                        <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) subirFoto(f); e.target.value = ''; }} />
+                        <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { const fs = Array.from(e.target.files ?? []); e.target.value = ''; if (fs.length) subirFotos(fs); }} />
                     </label>
                 </div>
             </div>
