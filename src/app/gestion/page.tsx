@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { clsx } from 'clsx';
-import { Loader2, CalendarClock, Phone, MessageCircle, NotebookPen, Users, UserCog, Plus, LogOut, WifiOff, AlertTriangle, Check, Megaphone, Search, BarChart3, Trophy, UserRound } from 'lucide-react';
+import { Loader2, CalendarClock, Phone, MessageCircle, NotebookPen, Users, UserCog, Plus, LogOut, WifiOff, AlertTriangle, Check, Megaphone, Search, BarChart3, ClipboardCheck, Trophy, UserRound } from 'lucide-react';
 import Mixtli from '@/components/brand/Mixtli';
 import EditorActividad from '@/components/gestion/EditorActividad';
 import Reporte from '@/components/gestion/Reporte';
 import RankingJuego from '@/components/gestion/RankingJuego';
+import AsistenciaPanel from '@/components/gestion/AsistenciaPanel';
 import TemazcalLista from '@/components/gestion/TemazcalLista';
 import { bajarComprobante } from '@/components/encuentro/CartaCompromiso';
 import type { Comprobante } from '@/lib/comprobanteCarta';
@@ -14,7 +15,7 @@ import { supabase } from '@/lib/supabase';
 import { useInfoRegistros } from '@/lib/infoRegistros';
 import { useGestion, ahoraHidalgo, rango, diaCorto, DIAS, DIA_COLOR, SEDES, type ActividadGestion, type Contacto, type EntradaBitacora } from '@/lib/encuentro';
 
-type Tab = 'hoy' | 'directorio' | 'bitacora' | 'registros' | 'reporte' | 'juego' | 'equipo' | 'perfil';
+type Tab = 'hoy' | 'directorio' | 'bitacora' | 'asistencia' | 'registros' | 'reporte' | 'juego' | 'equipo' | 'perfil';
 const inp = 'w-full rounded-xl bg-gray-900 border-2 border-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-brand-green';
 const ESTADO_COLOR: Record<string, string> = {
     pendiente: 'bg-gray-700 text-gray-200', en_proceso: 'bg-ecopil-sun text-ink', listo: 'bg-ecopil-leaf text-ink',
@@ -73,6 +74,7 @@ export default function GestionPage() {
         { k: 'hoy', label: 'Cronograma', icon: CalendarClock },
         { k: 'directorio', label: 'Directorio', icon: Phone },
         { k: 'bitacora', label: 'Bitácora', icon: NotebookPen, badge: abiertos },
+        { k: 'asistencia', label: 'Asistencia', icon: ClipboardCheck },
         { k: 'registros', label: 'Asistentes', icon: Users, badge: pendientesReg },
         { k: 'reporte', label: 'Reporte', icon: BarChart3 },
         { k: 'juego', label: 'Juego', icon: Trophy },
@@ -140,6 +142,7 @@ export default function GestionPage() {
 
             {tab === 'directorio' && <Directorio contactos={d.contactos} gestores={d.gestores} busca={busca} setBusca={setBusca} guardar={g.guardarFila} />}
             {tab === 'bitacora' && <Bitacora entradas={d.bitacora} actividades={acts} avisos={d.avisos} guardar={g.guardarFila} borrar={g.borrarFila} />}
+            {tab === 'asistencia' && <AsistenciaPanel datos={d} rpc={g.rpc} dia={hoy.dia} />}
             {tab === 'registros' && <TemazcalLista token={g.token} />}
             {tab === 'registros' && <Registros datos={d} rpc={g.rpc} token={g.token} escaneado={escaneado} limpiar={() => setEscaneado(null)} />}
             {tab === 'reporte' && <Reporte d={d} token={g.token} guardar={g.guardarFila} borrar={g.borrarFila} />}
