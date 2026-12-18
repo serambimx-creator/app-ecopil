@@ -52,16 +52,19 @@ const MAX_SEGUIR = 3;
 
 const barajar = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
-// Cada pregunta sale una sola vez por agente (en todas sus partidas). Hasta 5 por nivel, solo de las no
-// contestadas; si se acaban, ese tramo se corre sin pregunta. Así nadie gana ventaja memorizando.
-const CONTESTADAS_KEY = 'mixtli_contestadas';
+// Primero salen preguntas nuevas para el agente; cuando se acaban, se repiten las ya contestadas,
+// que no suman ni restan Conocimiento (así nadie gana ventaja memorizando).
+const CONTESTADAS_KEY = 'mixtli_contestadas_v2'; // v2: la v1 marcaba preguntas que nunca se guardaron en el servidor
 function leerContestadas(): Set<string> {
     try { return new Set(JSON.parse(localStorage.getItem(CONTESTADAS_KEY) || '[]') as string[]); } catch { return new Set(); }
 }
 function guardarContestadas(c: Set<string>) { try { localStorage.setItem(CONTESTADAS_KEY, JSON.stringify([...c])); } catch { /* */ } }
 function preguntasNivel(nivel: number, contestadas: Set<string>): (Pregunta | null)[] {
-    const libres = barajar(NIVELES[nivel].preguntas.filter((q) => !contestadas.has(q.p))).slice(0, 5);
-    return [...libres, ...Array(5 - libres.length).fill(null)];
+    // Primero las nuevas; si ya no alcanzan, se repiten contestadas (salen, pero no suman Conocimiento).
+    const todas = NIVELES[nivel].preguntas;
+    const libres = barajar(todas.filter((q) => !contestadas.has(q.p)));
+    const repetidas = barajar(todas.filter((q) => contestadas.has(q.p)));
+    return [...libres, ...repetidas].slice(0, 5);
 }
 function elegirRonda(contestadas: Set<string>): (Pregunta | null)[] {
     return NIVELES.flatMap((_, n) => preguntasNivel(n, contestadas));
@@ -206,6 +209,7 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
     const [q, setQ] = useState(0);
     const [ops, setOps] = useState<{ t: string; ok: boolean }[]>([]);
     const [resp, setResp] = useState<null | boolean>(null);
+    const [repetida, setRepetida] = useState(false);
     const [bloqueo, setBloqueo] = useState(false); // evita responder con el mismo toque del salto
     const BLOQUEO_MS = 900;
     const [record, setRecord] = useState(0);
@@ -368,7 +372,7 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
                 } else if (jugado >= TRAMO_MS && preguntasR.current) {
                     jugado = 0;
                     const pq = rondaR.current[qR.current];
-                    if (!pq || contestadasR.current.has(pq.p)) { // ya no quedan preguntas nuevas: se sigue corriendo
+                    if (!pq) { // el nivel no tiene preguntas: se sigue corriendo
                         qR.current += 1; setQ(qR.current);
                         if (qR.current % 5 === 0) finNivelR.current();
                     } else {
@@ -459,10 +463,13 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
 
     const responder = (ok: boolean) => {
         if (resp !== null || bloqueo) return;
+        const repetida = contestadasR.current.has(preg.p);
+        setRepetida(repetida);
         contestadasR.current.add(preg.p); guardarContestadas(contestadasR.current);
-        const t = token(); if (t) void ecopil.rpc('juego_contestar', { p_token: t, p_pregunta: preg.p, p_correcta: ok });
-        const d = ok ? 5 : -5;
-        setResp(ok); setSaber((x) => x + d); sonidoPesos(d); setPop({ id: Date.now(), delta: d }); if (ok) aciertosR.current += 1;
+        // .then() hace que la llamada se envíe (sin él, supabase-js no la ejecuta)
+        const t = token(); if (t && !repetida) ecopil.rpc('juego_contestar', { p_token: t, p_pregunta: preg.p, p_correcta: ok }).then(() => {});
+        const d = repetida ? 0 : ok ? 5 : -5;
+        setResp(ok); setSaber((x) => x + d); if (d) { sonidoPesos(d); setPop({ id: Date.now(), delta: d }); } if (ok) aciertosR.current += 1;
         setTimeout(() => {
             qR.current += 1;
             if (qR.current % 5 === 0) finNivel();
@@ -542,7 +549,7 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
                                 ))}
                             </div>
                             {resp !== null && (
-                                <p className="mt-2 text-xs font-bold">{resp ? '¡Correcto! +5 E$ de conocimiento' : 'Uy, no. −5 E$ de conocimiento'}</p>
+                                <p className="mt-2 text-xs font-bold">{repetida ? (resp ? '¡Correcto! (ya la habías contestado: no suma)' : 'Uy, no. (ya la habías contestado: no resta)') : resp ? '¡Correcto! +5 E$ de conocimiento' : 'Uy, no. −5 E$ de conocimiento'}</p>
                             )}
                         </div>
                     )}
