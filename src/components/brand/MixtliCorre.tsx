@@ -8,12 +8,26 @@ import { RUTA, dibujarFondo } from './paisajes';
 import { NIVELES, type Obstaculo, type Pregunta } from '@/data/juego-mixtli';
 import { ecopil, TOKEN_KEY } from '@/lib/ecopil';
 import { PesosPop, sonidoPesos } from '@/lib/pesosFx';
+import { RetoNivel, type TipoReto } from './RetoNivel';
 
 type Obs = { x: number; w: number; h: number; tipo: Obstaculo; giro: number };
 type Moneda = { x: number; y: number; ok: boolean };
 type Corazon = { x: number; y: number; vx: number; vy: number; vida: number };
 type Mariposa = { x: number; y: number; ok: boolean };
-type Fase = 'listo' | 'jugando' | 'pregunta' | 'nivel' | 'fin' | 'gano';
+type Fase = 'listo' | 'jugando' | 'pregunta' | 'nivel' | 'reto' | 'fin' | 'gano';
+// Misión de cada nivel: si se cumple, +MISION_E$ a la Carrera. Reto al final de cada nivel (minijuego corto).
+type TipoMision = 'mariposas' | 'tunas' | 'monedas' | 'giros' | 'intacto';
+type Mision = { tipo: TipoMision; meta: number; n: number; hecha: boolean; fallo?: boolean };
+const MISIONES: Record<TipoMision, { meta: number; texto: (m: number) => string }> = {
+    mariposas: { meta: 2, texto: (m) => `Atrapa ${m} mariposas` },
+    tunas: { meta: 2, texto: (m) => `Atrapa ${m} tunas` },
+    monedas: { meta: 45, texto: (m) => `Junta ${m} monedas` },
+    giros: { meta: 6, texto: (m) => `Gira en el aire ${m} veces` },
+    intacto: { meta: 1, texto: () => 'Termina el nivel sin chocar' },
+};
+const MISION_E = 15;
+const RETO_DE: TipoReto[] = ['memorama', 'inclina', 'residuos', 'memorama2'];
+const nuevaMision = (): Mision => { const ks = Object.keys(MISIONES) as TipoMision[]; const tipo = ks[Math.floor(Math.random() * ks.length)]; return { tipo, meta: MISIONES[tipo].meta, n: 0, hecha: false }; };
 
 const H = 230, SUELO = 205, GRAV = 0.0022, SALTO = -0.74, MW = 84, MH = 80, MX = 20;
 const VEL0 = 0.26, VMAX = 0.6; // velocidad inicial y máxima (px/ms)
@@ -195,6 +209,8 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
     const [bloqueo, setBloqueo] = useState(false); // evita responder con el mismo toque del salto
     const BLOQUEO_MS = 900;
     const [record, setRecord] = useState(0);
+    const [mision, setMision] = useState<Mision>(() => nuevaMision());
+    const [reto, setReto] = useState<TipoReto>('memorama');
     // Concurso: agentes registrados guardan sus partidas en el servidor
     const [jugador, setJugador] = useState<{ nombre: string; mejor: number } | null>(null);
     const [guardado, setGuardado] = useState<null | 'ok' | 'no'>(null);
@@ -205,7 +221,7 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
     const preguntasR = useRef(true);
     const qR = useRef(0);
     const rondaR = useRef<(Pregunta | null)[]>([]);
-    const juego = useRef({ salto: () => {}, reiniciar: () => {}, limpiar: () => {}, estado: () => ({ pes: 0, metros: 0 }), terminar: () => {} });
+    const juego = useRef({ salto: () => {}, reiniciar: () => {}, limpiar: () => {}, estado: () => ({ pes: 0, metros: 0 }), terminar: () => {}, pesos: (d: number) => { void d; }, cerrarMision: () => {} });
 
     const token = () => { try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } };
     useEffect(() => {
@@ -232,6 +248,22 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
     };
 
     const cambiar = (f: Fase) => { faseR.current = f; setFase(f); };
+    // Fin de nivel: se cierra la misión y viene el reto; después, el siguiente nivel (o la meta).
+    const finNivel = () => {
+        juego.current.cerrarMision();
+        setReto(RETO_DE[Math.min(3, Math.floor((qR.current - 1) / 5))]); setQ(qR.current); cambiar('reto');
+    };
+    const finNivelR = useRef(finNivel);
+    finNivelR.current = finNivel;
+    const finReto = (e: number) => {
+        juego.current.pesos(e);
+        if (faseR.current !== 'reto') return;
+        if (qR.current >= 20) {
+            const p = juego.current.estado().pes;
+            setRecord((r) => { const n = Math.max(r, p); localStorage.setItem(RECORD_KEY, String(n)); return n; });
+            cambiar('gano'); juego.current.terminar();
+        } else { juego.current.limpiar(); setQ(qR.current); cambiar('nivel'); }
+    };
 
     useEffect(() => { setRecord(Number(localStorage.getItem(RECORD_KEY) || 0)); }, []);
 
@@ -244,6 +276,15 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
         const medir = () => { W = cv.clientWidth; cv.width = W * dpr; cv.height = H * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0); };
         medir(); window.addEventListener('resize', medir);
 
+        function ajustarPesos(d: number) { if (!d) return; pes = Math.max(0, pes + d); setPesos(pes); sonidoPesos(d, true); }
+        let mis: Mision = nuevaMision();
+        const avanzar = (t: TipoMision, d = 1) => {
+            if (mis.hecha || mis.tipo !== t) return;
+            mis = { ...mis, n: mis.n + d };
+            if (mis.n >= mis.meta) { mis.hecha = true; ajustarPesos(MISION_E); }
+            setMision(mis);
+        };
+        juego.current.cerrarMision = () => { if (mis.tipo === 'intacto' && !mis.hecha && !mis.fallo) { mis = { ...mis, n: 1, hecha: true }; ajustarPesos(MISION_E); setMision(mis); } };
         let corazones: Corazon[] = [], maris: Mariposa[] = [], tunas: Mariposa[] = [], inmune = 0, vidas = 0, sigT = 5000, alas = 0, giro = 0, giroUsado = false, sigB = 2500;
         let y = SUELO - MH, vy = 0, obs: Obs[] = [], mon: Moneda[] = [], vel = VEL0, dist = 0, sigO = 600, sigM = 300, prev = 0, raf = 0, pes = 0, jugado = 0, paisaje = RUTA[0], paisajeAnt = RUTA[0], fundido = 1;
         juego.current.salto = () => {
@@ -251,11 +292,11 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
             if (alas > 0) { vy = -0.42; return; } // con alas: cada toque aletea
             if (enSuelo) { vy = SALTO; giroUsado = false; return; }
             if (!giroUsado) { // en el aire: giro con corazones y un pequeño impulso
-                giroUsado = true; giro = 1; vy = Math.min(vy, -0.32);
+                giroUsado = true; giro = 1; vy = Math.min(vy, -0.32); avanzar('giros');
                 for (let k = 0; k < 7; k++) corazones.push({ x: MX + MW / 2, y: y + MH / 2, vx: (Math.random() - 0.5) * 0.25, vy: -0.08 - Math.random() * 0.15, vida: 1 });
             }
         };
-        juego.current.limpiar = () => { obs = []; mon = []; maris = []; tunas = []; sigO = 600; vel = VEL0 + 0.04 * Math.floor(qR.current / 5); checkR.current = { pes, dist, aciertos: aciertosR.current }; };
+        juego.current.limpiar = () => { obs = []; mon = []; maris = []; tunas = []; sigO = 600; mis = nuevaMision(); setMision(mis); vel = VEL0 + 0.04 * Math.floor(qR.current / 5); checkR.current = { pes, dist, aciertos: aciertosR.current }; };
         (juego.current as unknown as { restaurar: (nivel: number) => void }).restaurar = (nivel: number) => {
             const cp = checkR.current;
             y = SUELO - MH; vy = 0; alas = 0; inmune = 0; vidas = 0; sigT = 5000; corazones = []; jugado = 0;
@@ -264,8 +305,7 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
         };
         juego.current.reiniciar = () => { y = SUELO - MH; vy = 0; alas = 0; inmune = 0; vidas = 0; sigT = 5000; corazones = []; dist = 0; pes = 0; jugado = 0; qR.current = 0; juego.current.limpiar(); setPesos(0); setMetros(0); setQ(0); };
         juego.current.estado = () => ({ pes, metros: Math.floor(dist / 10) });
-        const ajustarPesos = (d: number) => { pes = Math.max(0, pes + d); setPesos(pes); sonidoPesos(d, true); };
-        (juego.current as unknown as { pesos: (d: number) => void }).pesos = ajustarPesos;
+        juego.current.pesos = ajustarPesos;
 
         let faseAntes: Fase = faseR.current;
         const frame = (t: number) => {
@@ -305,14 +345,14 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
                 maris = maris.filter((b) => b.x > -20 && !b.ok);
                 tunas = tunas.filter((b) => b.x > -20 && !b.ok);
                 const mx = MX + 24, my = y + 18, mw = MW - 48, mh = MH - 26; // caja de choque generosa
-                maris.forEach((b) => { if (b.x > mx - 14 && b.x < mx + mw + 14 && b.y > my - 18 && b.y < my + mh + 18) { b.ok = true; alas = ALAS_MS; ajustarPesos(2); } });
-                tunas.forEach((b) => { if (b.x > mx - 12 && b.x < mx + mw + 12 && b.y > my - 14 && b.y < my + mh + 14) { b.ok = true; inmune = INMUNE_MS; vidas = Math.min(VIDAS_MAX, vidas + 1); ajustarPesos(2); } });
-                mon.forEach((m) => { if (m.x > mx - 8 && m.x < mx + mw + 8 && m.y > my - 8 && m.y < my + mh + 8) { m.ok = true; ajustarPesos(1); } });
+                maris.forEach((b) => { if (b.x > mx - 14 && b.x < mx + mw + 14 && b.y > my - 18 && b.y < my + mh + 18) { b.ok = true; alas = ALAS_MS; ajustarPesos(2); avanzar('mariposas'); } });
+                tunas.forEach((b) => { if (b.x > mx - 12 && b.x < mx + mw + 12 && b.y > my - 14 && b.y < my + mh + 14) { b.ok = true; inmune = INMUNE_MS; vidas = Math.min(VIDAS_MAX, vidas + 1); ajustarPesos(2); avanzar('tunas'); } });
+                mon.forEach((m) => { if (m.x > mx - 8 && m.x < mx + mw + 8 && m.y > my - 8 && m.y < my + mh + 8) { m.ok = true; ajustarPesos(1); avanzar('monedas'); } });
                 const m = Math.floor(dist / 10);
                 if (m !== antes) setMetros(m);
                 const choque = inmune <= 0 ? obs.find((o) => mx < o.x + o.w - 6 && mx + mw > o.x + 6 && my + mh > SUELO - o.h + 6) : undefined;
                 if (choque && vidas > 0) { // gasta una vida: quita el obstáculo y da un respiro
-                    vidas -= 1; inmune = GRACIA_MS; obs = obs.filter((o) => o !== choque);
+                    vidas -= 1; inmune = GRACIA_MS; obs = obs.filter((o) => o !== choque); if (mis.tipo === 'intacto' && !mis.hecha) { mis = { ...mis, fallo: true }; setMision(mis); }
                     for (let k = 0; k < 6; k++) corazones.push({ x: MX + MW / 2, y: y + MH / 2, vx: (Math.random() - 0.5) * 0.3, vy: -0.1 - Math.random() * 0.15, vida: 1 });
                 } else if (choque) {
                     setNivelMuerte(Math.min(3, Math.floor(qR.current / 5)));
@@ -323,15 +363,14 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
                     jugado = 0;
                     if (qR.current < 19) {
                         qR.current += 1; setQ(qR.current);
-                        if (qR.current % 5 === 0) { juego.current.limpiar(); cambiar('nivel'); }
+                        if (qR.current % 5 === 0) finNivelR.current();
                     }
                 } else if (jugado >= TRAMO_MS && preguntasR.current) {
                     jugado = 0;
                     const pq = rondaR.current[qR.current];
                     if (!pq || contestadasR.current.has(pq.p)) { // ya no quedan preguntas nuevas: se sigue corriendo
                         qR.current += 1; setQ(qR.current);
-                        if (qR.current >= 20) { cambiar('gano'); juego.current.terminar(); }
-                        else if (qR.current % 5 === 0) { juego.current.limpiar(); cambiar('nivel'); }
+                        if (qR.current % 5 === 0) finNivelR.current();
                     } else {
                     marcarVista(pq); setOps(revolver(pq));
                     setResp(null); setQ(qR.current); cambiar('pregunta');
@@ -426,10 +465,7 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
         setResp(ok); setSaber((x) => x + d); sonidoPesos(d); setPop({ id: Date.now(), delta: d }); if (ok) aciertosR.current += 1;
         setTimeout(() => {
             qR.current += 1;
-            if (qR.current >= 20) {
-                setRecord((r) => { const n = Math.max(r, pesos + (ok ? 5 : 0)); localStorage.setItem(RECORD_KEY, String(n)); return n; });
-                cambiar('gano'); juego.current.terminar();
-            } else if (qR.current % 5 === 0) { juego.current.limpiar(); setQ(qR.current); cambiar('nivel'); }
+            if (qR.current % 5 === 0) finNivel();
             else cambiar('jugando');
         }, ok ? 900 : 2200);
     };
@@ -445,7 +481,7 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
 
     return (
         <div className="relative h-[230px] select-none" style={{ touchAction: 'manipulation' }}
-            onPointerDown={(e) => { if (fase !== 'listo' && fase !== 'pregunta') { e.preventDefault(); tocar(); } }}>
+            onPointerDown={(e) => { if (fase !== 'listo' && fase !== 'pregunta' && fase !== 'reto') { e.preventDefault(); tocar(); } }}>
             <canvas ref={ref} className={`absolute inset-0 block h-[230px] w-full ${fase === 'listo' ? 'invisible' : ''}`}
                 aria-label="Juego: Mixtli salta obstáculos y junta Ecopil pesos" />
             {fase === 'listo' ? (
@@ -477,13 +513,20 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
                     <div className="absolute left-0 top-5 font-futura text-[11px] opacity-70 tabular-nums">
                         {metros} m{conPreguntas ? ` · pregunta ${Math.min(20, q + 1)}/20` : ''} · récord E$ {record}
                     </div>
+                    {fase === 'jugando' && (
+                        <div className={`absolute left-0 top-9 rounded-full px-2 py-0.5 font-futura text-[10px] font-extrabold ${mision.hecha ? 'bg-brand-green text-ink' : mision.fallo ? 'bg-ecopil-red/30' : 'bg-[var(--t-surface)]/80'}`}>
+                            🎯 {MISIONES[mision.tipo].texto(mision.meta)}{mision.hecha ? ` ✓ +${MISION_E} E$` : mision.fallo ? ' ✗' : mision.tipo === 'intacto' ? '' : ` ${mision.n}/${mision.meta}`}
+                        </div>
+                    )}
                     {fase === 'nivel' && (
                         <div className="absolute inset-y-0 left-24 right-0 flex flex-col items-center justify-center gap-1 text-center">
                             <p className="font-futura text-xs font-bold uppercase tracking-wider">{nivel.nombre}</p>
                             <p className="font-display text-3xl">{nivel.lugar}</p>
                             <p className="text-xs opacity-80">Junta Ecopil pesos para ayudar a más nodos. Toca para saltar; en el aire, toca otra vez para girar. Las mariposas te dan alas y las tunas te hacen inmune y te dan una vida.</p>
+                            <p className="font-futura text-xs font-extrabold">🎯 Misión: {MISIONES[mision.tipo].texto(mision.meta)} (+{MISION_E} E$) · al final, un reto</p>
                         </div>
                     )}
+                    {fase === 'reto' && <RetoNivel key={`${q}-${reto}`} tipo={reto} alTerminar={finReto} />}
                     {fase === 'pregunta' && (
                         <div className="sticker absolute inset-x-0 top-8 rounded-2xl bg-[var(--t-surface)] p-3">
                             <p className="font-futura text-[10px] font-extrabold uppercase tracking-wider text-[var(--t-accent)]">¡Pregunta!</p>
