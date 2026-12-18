@@ -180,7 +180,7 @@ function moneda(c: CanvasRenderingContext2D, m: Moneda, t: number) {
     c.restore();
 }
 
-function Concurso({ jugador, guardado }: { jugador: { nombre: string; mejor: number } | null; guardado: null | 'ok' | 'no' }) {
+function Concurso({ jugador, guardado, lugar }: { jugador: { nombre: string; mejor: number } | null; guardado: null | 'ok' | 'no'; lugar: number | null }) {
     if (!jugador) return (
         <a href="/registro" onPointerDown={(e) => e.stopPropagation()} className="text-[11px] font-semibold underline">
             Regístrate para entrar al concurso de regalos
@@ -189,8 +189,17 @@ function Concurso({ jugador, guardado }: { jugador: { nombre: string; mejor: num
     return (
         <p className="text-[11px] font-semibold">
             {guardado === 'no' ? 'No se pudo guardar esta partida' : `${jugador.nombre.split(' ')[0]}, tu mejor carrera: ${jugador.mejor} pts`}
-            {guardado === 'ok' && ' · guardado ✓'}
+            {guardado === 'ok' && ' · guardado ✓'}{lugar && guardado !== 'no' ? ` · vas en lugar ${lugar}` : ''}
         </p>
+    );
+}
+
+function MiConcurso({ mio }: { mio: { mejor: number; lugar: number | null; jugadores: number; conocimiento: number } }) {
+    return (
+        <div className="rounded-xl bg-[var(--t-surface)]/90 px-2 py-1 text-left font-futura text-[11px] font-bold leading-tight">
+            🏆 Tu carrera: {mio.mejor} pts{mio.lugar ? ` · lugar ${mio.lugar} de ${mio.jugadores}` : ' · aún sin partidas'}
+            <br />📚 Conocimiento: {mio.conocimiento} E$
+        </div>
     );
 }
 
@@ -235,6 +244,13 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
             if (Array.isArray(data)) { (data as string[]).forEach((p) => contestadasR.current.add(p)); guardarContestadas(contestadasR.current); }
         });
     }, []);
+    // Lo que lleva el agente en el concurso (ronda actual): mejor carrera, lugar y Conocimiento.
+    const [mio, setMio] = useState<{ mejor: number; lugar: number | null; jugadores: number; conocimiento: number } | null>(null);
+    const cargarMio = () => {
+        const t = token(); if (!t) return;
+        ecopil.rpc('juego_mi_estado', { p_token: t }).then(({ data }) => { if (data) setMio(data); });
+    };
+    useEffect(cargarMio, []);
     const iniciarPartida = async () => {
         partidaR.current = null; aciertosR.current = 0; setGuardado(null);
         const t = token(); if (!t) return;
@@ -246,7 +262,7 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
         const { pes, metros } = juego.current.estado();
         ecopil.rpc('juego_terminar', { p_token: t, p_partida: pid, p_pesos: pes, p_metros: metros, p_aciertos: aciertosR.current, p_con_preguntas: preguntasR.current })
             .then(({ data }) => {
-                if (data && 'mejor' in data) { setJugador((j) => j && { ...j, mejor: data.mejor }); setGuardado(data.valida ? 'ok' : 'no'); }
+                if (data && 'mejor' in data) { setJugador((j) => j && { ...j, mejor: data.mejor }); setGuardado(data.valida ? 'ok' : 'no'); cargarMio(); }
                 else setGuardado('no');
             });
     };
@@ -498,6 +514,7 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
                     </button>
                     {children}
                     <div className="absolute bottom-4 left-5 flex flex-col items-start gap-2">
+                        {mio && <MiConcurso mio={mio} />}
                         <button type="button" onClick={() => empezar(true)}
                             className="font-futura sticker rounded-full bg-ecopil-sun px-4 py-2 text-xs font-extrabold text-ink">
                             Juega con preguntas
@@ -518,7 +535,7 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
                         </span>
                     </div>
                     <div className="absolute left-0 top-5 font-futura text-[11px] opacity-70 tabular-nums">
-                        {metros} m{conPreguntas ? ` · pregunta ${Math.min(20, q + 1)}/20` : ''} · récord E$ {record}
+                        {metros} m{conPreguntas ? ` · pregunta ${Math.min(20, q + 1)}/20` : ''} · {mio ? `tu mejor: ${mio.mejor} pts${mio.lugar ? ` (lugar ${mio.lugar})` : ''}` : `récord E$ ${record}`}
                     </div>
                     {fase === 'jugando' && (
                         <div className={`absolute left-0 top-9 rounded-full px-2 py-0.5 font-futura text-[10px] font-extrabold ${mision.hecha ? 'bg-brand-green text-ink' : mision.fallo ? 'bg-ecopil-red/30' : 'bg-[var(--t-surface)]/80'}`}>
@@ -567,7 +584,7 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
                                 </button>
                             )}
                             {nivelMuerte > 0 && seguidas < MAX_SEGUIR && <p className="text-[10px] opacity-70">Sigues con los E$ y metros que tenías al empezar el nivel. Las preguntas ya contestadas no vuelven a salir.</p>}
-                            <Concurso jugador={jugador} guardado={guardado} />
+                            <Concurso jugador={jugador} guardado={guardado} lugar={mio?.lugar ?? null} />
                         </div>
                     )}
                     {fase === 'gano' && (
@@ -576,7 +593,7 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
                             <p className="text-sm">Juntaste E$ {pesos} para ayudar a más nodos.</p>
                             <p className="font-futura text-sm font-extrabold">Carrera: {puntaje(pesos, metros)} pts{conPreguntas ? ` · Conocimiento ${saber >= 0 ? '+' : '−'}${Math.abs(saber)} E$` : ''}</p>
                             <p className="text-xs opacity-80">Toca para jugar de nuevo</p>
-                            <Concurso jugador={jugador} guardado={guardado} />
+                            <Concurso jugador={jugador} guardado={guardado} lugar={mio?.lugar ?? null} />
                         </div>
                     )}
                 </>
