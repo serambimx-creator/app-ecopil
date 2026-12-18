@@ -21,6 +21,7 @@ const ALAS_MS = 3000; // duración de las alas de mariposa
 const INMUNE_MS = 4000; // la tuna da inmunidad
 const VIDAS_MAX = 2; // cada tuna da una vida; al chocar se gasta una
 const GRACIA_MS = 1500; // inmunidad breve después de perder una vida
+const TRAS_PREGUNTA_MS = 3000; // al volver de una pregunta: tiempo para reaccionar sin chocar
 const TRAMO_MS = 15_000; // tiempo de juego entre preguntas
 const TRAMO_LIBRE_MS = 60_000; // sin preguntas: 5 tramos = cambio de región
 const TAM: Record<Obstaculo, [number, number]> = {
@@ -266,9 +267,12 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
         const ajustarPesos = (d: number) => { pes = Math.max(0, pes + d); setPesos(pes); sonidoPesos(d, true); };
         (juego.current as unknown as { pesos: (d: number) => void }).pesos = ajustarPesos;
 
+        let faseAntes: Fase = faseR.current;
         const frame = (t: number) => {
             const dt = Math.min(32, prev ? t - prev : 16); prev = t;
             const f = faseR.current, nivel = NIVELES[Math.min(3, Math.floor(qR.current / 5))];
+            if (f === 'jugando' && faseAntes === 'pregunta') inmune = Math.max(inmune, TRAS_PREGUNTA_MS);
+            faseAntes = f;
             if (f === 'jugando') {
                 vel = Math.min(VMAX, vel + dt * 0.000006);
                 alas = Math.max(0, alas - dt); inmune = Math.max(0, inmune - dt); giro = Math.max(0, giro - dt / 450);
