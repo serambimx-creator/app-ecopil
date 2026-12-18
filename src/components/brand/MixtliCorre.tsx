@@ -503,7 +503,9 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
     const preg = rondaR.current[q] ?? nivel.preguntas[q % 5];
 
     return (
-        <div className="relative h-[230px] select-none" style={{ touchAction: 'manipulation' }}
+        // Mientras se juega, la zona de toque se alarga 64 px hacia abajo: así un toque que cae bajo el
+        // suelo cuenta como salto y no pega en el menú de anclas (Apoya, Info…) que mandaba al final de la página.
+        <div className="relative select-none" style={{ touchAction: 'manipulation', height: fase === 'listo' ? 230 : 294 }}
             onPointerDown={(e) => { if (fase !== 'listo' && fase !== 'pregunta' && fase !== 'reto') { e.preventDefault(); tocar(); } }}>
             <canvas ref={ref} className={`absolute inset-0 block h-[230px] w-full ${fase === 'listo' ? 'invisible' : ''}`}
                 aria-label="Juego: Mixtli salta obstáculos y junta Ecopil pesos" />
