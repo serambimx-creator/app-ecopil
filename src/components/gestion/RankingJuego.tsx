@@ -7,7 +7,7 @@ import { supabase } from '@/lib/supabase';
 
 type Fila = {
     registro_id: string; nombre: string; nodo: string; estado: string; puntos: number; pesos: number; metros: number; aciertos: number;
-    con_preguntas: boolean; segundos: number; fin: string; partidas: number; sospechosas: number;
+    con_preguntas: boolean; retos?: number; segundos: number; fin: string; partidas: number; sospechosas: number;
 };
 type Saber = { registro_id: string; nombre: string; nodo: string; estado: string; saldo: number; contestadas: number; aciertos: number };
 const min = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -39,8 +39,8 @@ export default function RankingJuego({ token }: { token: string }) {
                 ))}
             </div>
             <p className="text-xs text-gray-400">{vista === 'carrera'
-                ? 'Mejor partida de cada agente. Puntos = E$ de monedas, mariposas y tunas + 1 por cada 100 m (las preguntas no cuentan aquí). Al perder pueden seguir desde su nivel hasta 3 veces por partida. El servidor descarta puntajes imposibles; quien tenga partidas descartadas aparece marcado.'
-                : 'E$ de todas las preguntas contestadas en la guía de sedes y en el juego: +5 por acierto, −5 por error, cada pregunta una sola vez por agente.'}</p>
+                ? 'Mejor partida oficial de cada agente (solo cuentan las primeras 10 partidas de cada día; las demás son práctica). Puntos = E$ de monedas, mariposas, tunas, retos y misiones + 1 por cada 100 m (las preguntas no cuentan aquí). Al perder pueden seguir desde su nivel hasta 3 veces por partida. El servidor descarta puntajes imposibles; quien tenga partidas descartadas aparece marcado.'
+                : 'E$ de las preguntas contestadas en la guía de sedes y en el juego: +5 por acierto, −10 por error o por no contestar a tiempo (12 s en el juego). Cada pregunta suma una sola vez por agente.'}</p>
             {vista === 'saber' && saber?.map((f, i) => (
                 <div key={f.registro_id} className={`flex items-center gap-3 rounded-2xl border-2 p-3 ${i === 0 ? 'border-brand-green bg-brand-green/10' : 'border-gray-800 bg-gray-900'}`}>
                     <span className="w-7 text-center font-display text-xl text-white tabular-nums">{i + 1}</span>
@@ -61,7 +61,7 @@ export default function RankingJuego({ token }: { token: string }) {
                     <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold text-white">{f.nombre} <span className="font-normal text-gray-400">· {f.nodo}</span></p>
                         <p className="text-[11px] text-gray-400">
-                            E$ {f.pesos} · {f.metros} m · {f.con_preguntas ? `${f.aciertos} aciertos` : 'sin preguntas'} · duró {min(f.segundos)} · {f.partidas} partidas
+                            E$ {f.pesos}{f.retos ? ` (retos y misiones ${f.retos})` : ''} · {f.metros} m · {f.con_preguntas ? `${f.aciertos} aciertos` : 'sin preguntas'} · duró {min(f.segundos)} · {f.partidas} partidas
                             {f.estado !== 'aprobado' && <span className="text-ecopil-sun"> · registro {f.estado}</span>}
                             {f.sospechosas > 0 && <span className="text-ecopil-red"> · {f.sospechosas} descartadas</span>}
                         </p>
