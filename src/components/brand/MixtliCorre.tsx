@@ -194,11 +194,42 @@ function Concurso({ jugador, guardado, lugar }: { jugador: { nombre: string; mej
     );
 }
 
-function MiConcurso({ mio }: { mio: { mejor: number; lugar: number | null; jugadores: number; conocimiento: number } }) {
+type Mio = {
+    mejor: number; lugar: number | null; jugadores: number; conocimiento: number;
+    arriba?: number | null; quedan?: number; top?: { nombre: string; nodo: string | null; puntos: number; yo: boolean }[];
+};
+const PARTIDAS_DIA = 10;
+const PREGUNTA_SEG = 12; // tiempo para contestar; si se acaba, cuenta como error
+
+function MiConcurso({ mio, verTop }: { mio: Mio; verTop?: () => void }) {
     return (
         <div className="rounded-xl bg-[var(--t-surface)]/90 px-2 py-1 text-left font-futura text-[11px] font-bold leading-tight">
             🏆 Tu carrera: {mio.mejor} pts{mio.lugar ? ` · lugar ${mio.lugar} de ${mio.jugadores}` : ' · aún sin partidas'}
-            <br />📚 Conocimiento: {mio.conocimiento} E$
+            {mio.arriba != null && mio.arriba > 0 && <><br />⬆️ Te faltan {mio.arriba + 1} pts para subir un lugar</>}
+            <br />📚 Conocimiento: {mio.conocimiento} E${mio.quedan != null && ` · 🎟️ ${mio.quedan}/${PARTIDAS_DIA} partidas oficiales hoy`}
+            {verTop && !!mio.top?.length && (
+                <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={verTop} className="ml-1 underline">Ver ranking</button>
+            )}
+        </div>
+    );
+}
+
+function TopDiez({ mio, cerrar }: { mio: Mio; cerrar: () => void }) {
+    return (
+        <div className="sticker absolute inset-x-0 top-0 bottom-0 z-20 overflow-y-auto rounded-2xl bg-[var(--t-surface)] p-3" onPointerDown={(e) => e.stopPropagation()}>
+            <div className="mb-1 flex items-center justify-between">
+                <p className="font-futura text-xs font-extrabold uppercase tracking-wider">🏆 Ranking de la carrera</p>
+                <button type="button" onClick={cerrar} className="font-futura rounded-full border-2 border-current px-2 text-[11px] font-extrabold">Cerrar</button>
+            </div>
+            <ol className="space-y-0.5 font-futura text-xs">
+                {mio.top?.map((f, i) => (
+                    <li key={i} className={`flex justify-between rounded-lg px-2 py-0.5 ${f.yo ? 'bg-ecopil-sun text-ink font-extrabold' : ''}`}>
+                        <span>{i + 1}. {f.nombre}{f.nodo ? <span className="opacity-60"> · {f.nodo}</span> : null}</span><span className="tabular-nums">{f.puntos} pts</span>
+                    </li>
+                ))}
+            </ol>
+            {mio.lugar && mio.lugar > 10 && <p className="mt-1 text-[11px] font-bold">Tú vas en el lugar {mio.lugar} con {mio.mejor} pts.</p>}
+            <p className="mt-1 text-[10px] opacity-70">Cuenta la mejor de tus {PARTIDAS_DIA} partidas oficiales de cada día.</p>
         </div>
     );
 }
@@ -210,7 +241,7 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
     const [pop, setPop] = useState<{ id: number; delta: number } | null>(null);
     const [nivelMuerte, setNivelMuerte] = useState(0); // nivel (0-3) donde perdió; se sigue desde ahí
     // Checkpoint: E$, distancia y aciertos al empezar cada nivel. Al perder se vuelve a eso, en la misma partida.
-    const checkR = useRef({ pes: 0, dist: 0, aciertos: 0 });
+    const checkR = useRef({ pes: 0, dist: 0, aciertos: 0, extras: 0 });
     const [saber, setSaber] = useState(0); // E$ de preguntas en esta partida (van a Conocimiento)
     const [seguidas, setSeguidas] = useState(0); // veces que siguió tras perder en esta partida
     const contestadasR = useRef<Set<string>>(new Set()); // preguntas que este agente ya contestó: no vuelven a salir
@@ -245,7 +276,12 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
         });
     }, []);
     // Lo que lleva el agente en el concurso (ronda actual): mejor carrera, lugar y Conocimiento.
-    const [mio, setMio] = useState<{ mejor: number; lugar: number | null; jugadores: number; conocimiento: number } | null>(null);
+    const [mio, setMio] = useState<Mio | null>(null);
+    const [verTop, setVerTop] = useState(false);
+    const [oficial, setOficial] = useState(true); // false = ya usó sus partidas oficiales de hoy: esta es práctica
+    const extrasR = useRef(0); // E$ de retos y misiones en esta partida (se guardan aparte)
+    const [extras, setExtras] = useState(0);
+    const [quedaSeg, setQuedaSeg] = useState(PREGUNTA_SEG);
     const cargarMio = () => {
         const t = token(); if (!t) return;
         ecopil.rpc('juego_mi_estado', { p_token: t }).then(({ data }) => { if (data) setMio(data); });
@@ -255,12 +291,15 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
         partidaR.current = null; aciertosR.current = 0; setGuardado(null);
         const t = token(); if (!t) return;
         const { data } = await ecopil.rpc('juego_iniciar', { p_token: t });
-        if (data?.partida) { partidaR.current = data.partida; setJugador({ nombre: data.nombre, mejor: data.mejor }); }
+        if (data?.partida) { partidaR.current = data.partida; setJugador({ nombre: data.nombre, mejor: data.mejor }); setOficial(data.cuenta !== false); }
     };
     juego.current.terminar = () => {
         const t = token(), pid = partidaR.current; if (!t || !pid) return;
         const { pes, metros } = juego.current.estado();
-        ecopil.rpc('juego_terminar', { p_token: t, p_partida: pid, p_pesos: pes, p_metros: metros, p_aciertos: aciertosR.current, p_con_preguntas: preguntasR.current })
+        const base = { p_token: t, p_partida: pid, p_pesos: pes, p_metros: metros, p_aciertos: aciertosR.current, p_con_preguntas: preguntasR.current };
+        // juego_terminar2 guarda además los E$ de retos y misiones; si aún no existe en la base, se usa la versión anterior.
+        ecopil.rpc('juego_terminar2', { ...base, p_retos: Math.min(extrasR.current, pes) })
+            .then((r) => (r.error ? ecopil.rpc('juego_terminar', base) : r))
             .then(({ data }) => {
                 if (data && 'mejor' in data) { setJugador((j) => j && { ...j, mejor: data.mejor }); setGuardado(data.valida ? 'ok' : 'no'); cargarMio(); }
                 else setGuardado('no');
@@ -275,8 +314,11 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
     };
     const finNivelR = useRef(finNivel);
     finNivelR.current = finNivel;
+    const sumarExtra = (e: number) => { extrasR.current = Math.max(0, extrasR.current + e); setExtras(extrasR.current); };
+    const sumarExtraR = useRef(sumarExtra);
+    useEffect(() => { sumarExtraR.current = sumarExtra; });
     const finReto = (e: number) => {
-        juego.current.pesos(e);
+        juego.current.pesos(e); if (e > 0) sumarExtra(e);
         if (faseR.current !== 'reto') return;
         if (qR.current >= 20) {
             const p = juego.current.estado().pes;
@@ -301,10 +343,10 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
         const avanzar = (t: TipoMision, d = 1) => {
             if (mis.hecha || mis.tipo !== t) return;
             mis = { ...mis, n: mis.n + d };
-            if (mis.n >= mis.meta) { mis.hecha = true; ajustarPesos(MISION_E); }
+            if (mis.n >= mis.meta) { mis.hecha = true; ajustarPesos(MISION_E); sumarExtraR.current(MISION_E); }
             setMision(mis);
         };
-        juego.current.cerrarMision = () => { if (mis.tipo === 'intacto' && !mis.hecha && !mis.fallo) { mis = { ...mis, n: 1, hecha: true }; ajustarPesos(MISION_E); setMision(mis); } };
+        juego.current.cerrarMision = () => { if (mis.tipo === 'intacto' && !mis.hecha && !mis.fallo) { mis = { ...mis, n: 1, hecha: true }; ajustarPesos(MISION_E); sumarExtraR.current(MISION_E); setMision(mis); } };
         let corazones: Corazon[] = [], maris: Mariposa[] = [], tunas: Mariposa[] = [], inmune = 0, vidas = 0, sigT = 5000, alas = 0, giro = 0, giroUsado = false, sigB = 2500;
         let y = SUELO - MH, vy = 0, obs: Obs[] = [], mon: Moneda[] = [], vel = VEL0, dist = 0, sigO = 600, sigM = 300, prev = 0, raf = 0, pes = 0, jugado = 0, paisaje = RUTA[0], paisajeAnt = RUTA[0], fundido = 1;
         juego.current.salto = () => {
@@ -316,14 +358,14 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
                 for (let k = 0; k < 7; k++) corazones.push({ x: MX + MW / 2, y: y + MH / 2, vx: (Math.random() - 0.5) * 0.25, vy: -0.08 - Math.random() * 0.15, vida: 1 });
             }
         };
-        juego.current.limpiar = () => { obs = []; mon = []; maris = []; tunas = []; sigO = 600; mis = nuevaMision(); setMision(mis); vel = VEL0 + 0.04 * Math.floor(qR.current / 5); checkR.current = { pes, dist, aciertos: aciertosR.current }; };
+        juego.current.limpiar = () => { obs = []; mon = []; maris = []; tunas = []; sigO = 600; mis = nuevaMision(); setMision(mis); vel = VEL0 + 0.04 * Math.floor(qR.current / 5); checkR.current = { pes, dist, aciertos: aciertosR.current, extras: extrasR.current }; };
         (juego.current as unknown as { restaurar: (nivel: number) => void }).restaurar = (nivel: number) => {
             const cp = checkR.current;
             y = SUELO - MH; vy = 0; alas = 0; inmune = 0; vidas = 0; sigT = 5000; corazones = []; jugado = 0;
-            dist = cp.dist; pes = cp.pes; aciertosR.current = cp.aciertos; qR.current = nivel * 5;
+            dist = cp.dist; pes = cp.pes; aciertosR.current = cp.aciertos; extrasR.current = cp.extras; setExtras(cp.extras); qR.current = nivel * 5;
             juego.current.limpiar(); setPesos(pes); setMetros(Math.floor(dist / 10)); setQ(qR.current);
         };
-        juego.current.reiniciar = () => { y = SUELO - MH; vy = 0; alas = 0; inmune = 0; vidas = 0; sigT = 5000; corazones = []; dist = 0; pes = 0; jugado = 0; qR.current = 0; juego.current.limpiar(); setPesos(0); setMetros(0); setQ(0); };
+        juego.current.reiniciar = () => { y = SUELO - MH; vy = 0; alas = 0; inmune = 0; vidas = 0; sigT = 5000; corazones = []; dist = 0; pes = 0; jugado = 0; qR.current = 0; extrasR.current = 0; setExtras(0); juego.current.limpiar(); setPesos(0); setMetros(0); setQ(0); };
         juego.current.estado = () => ({ pes, metros: Math.floor(dist / 10) });
         juego.current.pesos = ajustarPesos;
 
@@ -484,7 +526,7 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
         contestadasR.current.add(preg.p); guardarContestadas(contestadasR.current);
         // .then() hace que la llamada se envíe (sin él, supabase-js no la ejecuta)
         const t = token(); if (t && !repetida) ecopil.rpc('juego_contestar', { p_token: t, p_pregunta: preg.p, p_correcta: ok }).then(() => {});
-        const d = repetida ? 0 : ok ? 5 : -5;
+        const d = repetida ? 0 : ok ? 5 : -10;
         setResp(ok); setSaber((x) => x + d); if (d) { sonidoPesos(d); setPop({ id: Date.now(), delta: d }); } if (ok) aciertosR.current += 1;
         setTimeout(() => {
             qR.current += 1;
@@ -492,6 +534,21 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
             else cambiar('jugando');
         }, ok ? 900 : 2200);
     };
+
+    // Cuenta regresiva de la pregunta: al llegar a 0 cuenta como error.
+    const responderR = useRef(responder);
+    useEffect(() => { responderR.current = responder; });
+    useEffect(() => {
+        if (fase !== 'pregunta' || resp !== null) return;
+        const t0 = Date.now() + BLOQUEO_MS;
+        setQuedaSeg(PREGUNTA_SEG);
+        const id = setInterval(() => {
+            const r = Math.max(0, PREGUNTA_SEG - Math.floor((Date.now() - t0) / 1000));
+            setQuedaSeg(r);
+            if (r <= 0) { clearInterval(id); responderR.current(false); }
+        }, 250);
+        return () => clearInterval(id);
+    }, [fase, q, resp]);
 
     useEffect(() => {
         const k = (e: KeyboardEvent) => { if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); tocar(); } };
@@ -513,8 +570,9 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
                         <Mixtli pose="pala" height={200} priority animated />
                     </button>
                     {children}
+                    {verTop && mio && <TopDiez mio={mio} cerrar={() => setVerTop(false)} />}
                     <div className="absolute bottom-4 left-5 flex flex-col items-start gap-2">
-                        {mio && <MiConcurso mio={mio} />}
+                        {mio && <MiConcurso mio={mio} verTop={() => setVerTop(true)} />}
                         <button type="button" onClick={() => empezar(true)}
                             className="font-futura sticker rounded-full bg-ecopil-sun px-4 py-2 text-xs font-extrabold text-ink">
                             Juega con preguntas
@@ -535,7 +593,7 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
                         </span>
                     </div>
                     <div className="absolute left-0 top-5 font-futura text-[11px] opacity-70 tabular-nums">
-                        {metros} m{conPreguntas ? ` · pregunta ${Math.min(20, q + 1)}/20` : ''} · {mio ? `tu mejor: ${mio.mejor} pts${mio.lugar ? ` (lugar ${mio.lugar})` : ''}` : `récord E$ ${record}`}
+                        {metros} m{conPreguntas ? ` · pregunta ${Math.min(20, q + 1)}/20` : ''} · {mio ? `tu mejor: ${mio.mejor} pts${mio.lugar ? ` (lugar ${mio.lugar})` : ''}` : `récord E$ ${record}`}{!oficial && ' · práctica'}
                     </div>
                     {fase === 'jugando' && (
                         <div className={`absolute left-0 top-9 rounded-full px-2 py-0.5 font-futura text-[10px] font-extrabold ${mision.hecha ? 'bg-brand-green text-ink' : mision.fallo ? 'bg-ecopil-red/30' : 'bg-[var(--t-surface)]/80'}`}>
@@ -553,7 +611,7 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
                     {fase === 'reto' && <RetoNivel key={`${q}-${reto}`} tipo={reto} alTerminar={finReto} />}
                     {fase === 'pregunta' && (
                         <div className="sticker absolute inset-x-0 top-8 rounded-2xl bg-[var(--t-surface)] p-3">
-                            <p className="font-futura text-[10px] font-extrabold uppercase tracking-wider text-[var(--t-accent)]">¡Pregunta!</p>
+                            <p className="flex justify-between font-futura text-[10px] font-extrabold uppercase tracking-wider text-[var(--t-accent)]"><span>¡Pregunta!</span>{resp === null && <span className={quedaSeg <= 4 ? 'text-ecopil-red' : ''}>⏱ {quedaSeg} s</span>}</p>
                             <p className="mb-2 text-sm font-semibold leading-snug">{preg.p}</p>
                             <div className="grid gap-1.5">
                                 {ops.map((op) => (
@@ -566,13 +624,15 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
                                 ))}
                             </div>
                             {resp !== null && (
-                                <p className="mt-2 text-xs font-bold">{repetida ? (resp ? '¡Correcto! (ya la habías contestado: no suma)' : 'Uy, no. (ya la habías contestado: no resta)') : resp ? '¡Correcto! +5 E$ de conocimiento' : 'Uy, no. −5 E$ de conocimiento'}</p>
+                                <p className="mt-2 text-xs font-bold">{repetida ? (resp ? '¡Correcto! (ya la habías contestado: no suma)' : 'Uy, no. (ya la habías contestado: no resta)') : resp ? '¡Correcto! +5 E$ de conocimiento' : quedaSeg <= 0 ? 'Se acabó el tiempo. −10 E$ de conocimiento' : 'Uy, no. −10 E$ de conocimiento'}</p>
                             )}
                         </div>
                     )}
                     {fase === 'fin' && (
                         <div className="absolute inset-y-0 left-24 right-0 flex flex-col items-center justify-center gap-1 text-center">
                             <p className="font-display text-2xl">Carrera: {puntaje(pesos, metros)} pts</p>
+                            {extras > 0 && <p className="font-futura text-[11px] font-extrabold">🎯 Retos y misiones: +{extras} E$ (incluidos)</p>}
+                            {!oficial && <p className="text-[11px] font-bold">Partida de práctica: ya usaste tus {PARTIDAS_DIA} oficiales de hoy.</p>}
                             <p className="font-futura text-xs font-extrabold">E$ {pesos} · {metros} m{conPreguntas ? ` · Conocimiento ${saber >= 0 ? '+' : '−'}${Math.abs(saber)} E$` : ''}</p>
                             <p className="text-xs opacity-80">{nivelMuerte > 0 && seguidas < MAX_SEGUIR
                                 ? `Toca para seguir desde ${NIVELES[nivelMuerte].nombre} (te quedan ${MAX_SEGUIR - seguidas})`
@@ -591,6 +651,7 @@ export default function MixtliCorre({ children }: { children?: React.ReactNode }
                         <div className="absolute inset-y-0 left-24 right-0 flex flex-col items-center justify-center gap-1 text-center">
                             <p className="font-display text-2xl">¡Cruzaste Hidalgo!</p>
                             <p className="text-sm">Juntaste E$ {pesos} para ayudar a más nodos.</p>
+                            {extras > 0 && <p className="font-futura text-[11px] font-extrabold">🎯 Retos y misiones: +{extras} E$</p>}
                             <p className="font-futura text-sm font-extrabold">Carrera: {puntaje(pesos, metros)} pts{conPreguntas ? ` · Conocimiento ${saber >= 0 ? '+' : '−'}${Math.abs(saber)} E$` : ''}</p>
                             <p className="text-xs opacity-80">Toca para jugar de nuevo</p>
                             <Concurso jugador={jugador} guardado={guardado} lugar={mio?.lugar ?? null} />
