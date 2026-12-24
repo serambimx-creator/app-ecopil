@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { Home, Calendar, BookOpen, Map, User, ClipboardList } from 'lucide-react';
+import { Home, Calendar, BookOpen, Map, User, ClipboardList, Sparkles } from 'lucide-react';
+import { ahoraHidalgo, DIAS } from '@/lib/encuentro';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { clsx } from 'clsx';
@@ -14,7 +15,7 @@ export default function BottomNav() {
     const { acceso } = useAcceso();
     const todo = puedeVerTodo(acceso);
     const [isMounted, setIsMounted] = useState(false);
-    const isLightPage = (pathname === '/' && !user) || pathname === '/login' || pathname === '/registro' || pathname === '/mi-registro' || pathname === '/programa' || pathname === '/guia' || pathname === '/mapa';
+    const isLightPage = (pathname === '/' && !user) || pathname === '/login' || pathname === '/registro' || pathname === '/mi-registro' || pathname === '/programa' || pathname === '/guia' || pathname === '/mapa' || pathname === '/resumen';
 
     useEffect(() => {
         setIsMounted(true);
@@ -25,7 +26,10 @@ export default function BottomNav() {
     const navItems = useMemo(() => [
         { name: 'Inicio', href: '/', icon: Home },
         ...(todo ? [
-            { name: 'Programa', href: '/programa', icon: Calendar },
+            // Terminado el Encuentro, el Resumen toma el lugar del Programa (que sigue enlazado desde ahí).
+            ahoraHidalgo().dia > DIAS[DIAS.length - 1]
+                ? { name: 'Resumen', href: '/resumen', icon: Sparkles }
+                : { name: 'Programa', href: '/programa', icon: Calendar },
             { name: 'Guía', href: '/guia', icon: BookOpen },
             { name: 'Mapa', href: '/mapa', icon: Map },
         ] : []),

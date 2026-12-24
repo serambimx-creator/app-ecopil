@@ -1,5 +1,6 @@
 'use client';
 
+import ProximoEncuentro from '@/components/encuentro/ProximoEncuentro';
 import { useState, useEffect, useRef } from 'react';
 import { ArrowRight, Star, MapPin, Users, Handshake, Building2, Map, FileText, Phone, Mail, Award, Check, ChevronRight, Clock, Droplets, GraduationCap, TreePine, Briefcase, Globe, Heart } from 'lucide-react';
 import { clsx } from 'clsx';
@@ -63,6 +64,8 @@ function CountdownTimer() {
     if (!timeLeft) return null;
 
     if (timeLeft.started) {
+        // Terminado el 21 dic ya no está "en curso".
+        if (Date.now() > Date.parse('2026-12-21T12:00:00-06:00')) return null;
         return <div className="font-display text-xl font-semibold text-[var(--t-accent)]">¡En curso!</div>;
     }
 
@@ -260,6 +263,7 @@ export default function LandingPage() {
                     <p className="flex items-center gap-1.5 text-sm font-bold text-[var(--t-text-secondary)]">
                         <MapPin size={15} className="text-ecopil-red" /> Hidalgo &middot; 17–21 dic 2026
                     </p>
+                    <ProximoEncuentro conEnlace />
                     <CountdownTimer />
                     <a
                         href="/registro"
