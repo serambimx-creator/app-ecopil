@@ -1,7 +1,7 @@
 // Funciona sin señal: guarda las pantallas y archivos que ya se abrieron.
 // Navegación: red primero, caché si no hay señal. Archivos estáticos: caché primero.
-const CACHE = 'encuentro-v1';
-const PRECACHE = ['/', '/programa', '/guia', '/mapa', '/mi-registro', '/registro', '/gestion'];
+const CACHE = 'encuentro-v2';
+const PRECACHE = ['/', '/programa', '/resumen', '/guia', '/mapa', '/mi-registro', '/registro', '/gestion'];
 
 self.addEventListener('install', (e) => {
     e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
